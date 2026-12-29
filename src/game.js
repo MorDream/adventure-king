@@ -8,6 +8,9 @@
 // ---------- constants ----------
 const W = 960, H = 540, GROUND_Y = 470;
 const GRAVITY = 0.62, MAX_FALL = 17, JUMP_V = -13.4, PLAYER_H = 86, HALF_W = 17;
+// spawning / aggro tuning (see docs/plan-v2.md §6)
+const SPAWN_MARGIN = 140, SPAWN_DELAY = 0.6;
+const AGGRO_Y = 150, AGGRO_Y_PLAT = 300, DEAGGRO_X = 840, DEAGGRO_Y = 320, DEAGGRO_Y_PLAT = 440;
 const SAVE_KEY = 'ak_adventure_save_v1';
 const TAU = Math.PI * 2;
 
@@ -98,6 +101,7 @@ const SFX = {
   potion() { tone(600, 0.14, { type: 'sine', vol: 0.06, slide: 1.6 }); tone(900, 0.2, { type: 'sine', vol: 0.05, slide: 1.35, delay: 0.09 }); },
   equip() { tone(700, 0.08, { type: 'triangle', vol: 0.07 }); tone(1050, 0.13, { type: 'triangle', vol: 0.07, delay: 0.08 }); },
   no() { tone(170, 0.1, { type: 'square', vol: 0.045, slide: 0.7 }); },
+  alert() { tone(700, 0.06, { type: 'triangle', vol: 0.05, slide: 1.5 }); tone(1040, 0.08, { type: 'triangle', vol: 0.04, slide: 1.2, delay: 0.055 }); },
   blocked() { noise(0.06, { freq: 500, q: 1.2, vol: 0.06, type: 'bandpass' }); },
 };
 
@@ -646,7 +650,7 @@ function buildWorld(mapIdx) {
     let r = rng() * totalW, chosen = def.pools[0];
     for (const pp of def.pools) { if (r < pp.w) { chosen = pp; break; } r -= pp.w; }
     const lvl = chosen.lv[0] + Math.floor(rng() * (chosen.lv[1] - chosen.lv[0] + 1));
-    w.slots.push({ type: chosen.t, x: Math.round(sx), lvl: lvl, mob: null, respawnT: 0, plat: null });
+    w.slots.push({ type: chosen.t, x: Math.round(sx), lvl: lvl, mob: null, respawnT: 0, outT: 0, plat: null });
     sx += def.spawnStep * (0.82 + rng() * 0.4);
   }
   // ... then platform guards: a share of the floating platforms gets its own spawn slot
@@ -660,7 +664,7 @@ function buildWorld(mapIdx) {
       for (const q of def.platPools) { if (r < q.w) { pp = q; break; } r -= q.w; }
       const lvl = pp.lv[0] + Math.floor(rng() * (pp.lv[1] - pp.lv[0] + 1));
       const px = Math.round(pl.x + pl.w * (0.34 + rng() * 0.32));
-      w.slots.push({ type: pp.t, x: px, lvl: lvl, mob: null, respawnT: 0, plat: pl });
+      w.slots.push({ type: pp.t, x: px, lvl: lvl, mob: null, respawnT: 0, outT: 0, plat: pl });
     }
   }
   // platform treasures (generated after slots so the random stream for platforms/mobs stays unchanged)
@@ -739,8 +743,8 @@ function makeMob(type, lvl, x, plat) {
     w: Math.round(h * 0.5), h: Math.round(h * 0.95), dispH: h,
     hp: hp, maxHp: hp, atk: Math.round(def.atk * (1 + 0.13 * dl)), defStat: Math.round(def.def * (1 + 0.12 * dl)), speed: def.speed,
     exp: Math.round(def.exp * (1 + 0.16 * dl)), gold: [Math.round(def.gold[0] * goldMul), Math.round(def.gold[1] * goldMul)],
-    state: 'idle', stateT: 0, animT: Math.random() * 2, atkCd: rand(0.3, 0.9), aggroed: false, homeX: x,
-    aggroR: def.aggro, range: def.range, windup: def.windup, recover: def.recover,
+    state: 'idle', stateT: 0, animT: Math.random() * 2, atkCd: rand(0.3, 0.9), aggroed: false, homeX: x, alertT: 0,
+    aggroR: def.aggro, aggroY: plat ? AGGRO_Y_PLAT : AGGRO_Y, range: def.range, windup: def.windup, recover: def.recover,
     boss: !!def.boss, elite: !!def.elite, ranged: !!def.ranged, kind: def.kind || 'melee',
     plat: plat || null, boundL: plat ? Math.round(plat.x + 16) : 24, boundR: plat ? Math.round(plat.x + plat.w - 16) : 1e9,
     hitFlash: 0, dieT: 0, dead: false, hitDone: false, hitBy: [], slot: null,
@@ -842,7 +846,7 @@ function hurtEnemy(m, dmg, crit, opts) {
   if (m.boss && !m.bossActive) triggerBoss();
   m.hp -= dmg;
   m.hitFlash = 0.14;
-  m.aggroed = true;
+  if (!m.aggroed) { m.aggroed = true; if (!m.boss) { m.alertT = 0.6; SFX.alert(); } }
   const dir = m.x >= player.x ? 1 : -1;
   floatText(m.x + rand(-12, 12), m.y - m.dispH - 8, (crit ? '暴击 ' : '') + dmg, crit ? '#ffe066' : '#ffffff', crit ? 22 : 16);
   sparkle(m.x, m.y - m.h * 0.55, crit ? '#ffe066' : '#fff1c9', crit ? 10 : 5);
@@ -1062,6 +1066,7 @@ function updateBoss(m, dt, f) {
 function updateMob(m, dt, f) {
   if (m.state === 'die') { m.stateT += dt; if (m.stateT > 0.85) m.dead = true; return; }
   m.animT += dt; m.hitFlash = Math.max(0, m.hitFlash - dt);
+  if (m.alertT > 0) m.alertT = Math.max(0, m.alertT - dt);
   const p = player;
   const dx = p.x - m.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1, dy = Math.abs(p.y - m.y);
   if (m.state === 'hurt') {
@@ -1085,11 +1090,10 @@ function updateMob(m, dt, f) {
     if (m.stateT >= m.windup + 0.42) { m.state = 'chase'; m.atkCd = m.recover; }
     return;
   }
-  // aggro bookkeeping (platform guards also notice a player standing below their platform)
-  const dyMax = m.plat ? 300 : 150;
+  // aggro bookkeeping: only attack once the player enters this mob's aggro range (horizontal aggroR x vertical aggroY)
   if (!m.aggroed) {
-    if (adx < m.aggroR && dy < dyMax && !p.dead) { m.aggroed = true; m.face = dir; }
-  } else if (adx > 840 || dy > (m.plat ? 440 : 320) || p.dead) {
+    if (adx < m.aggroR && dy < m.aggroY && !p.dead) { m.aggroed = true; m.face = dir; m.alertT = 0.6; SFX.alert(); }
+  } else if (adx > DEAGGRO_X || dy > (m.plat ? DEAGGRO_Y_PLAT : DEAGGRO_Y) || p.dead) {
     m.aggroed = false;
   }
   if (m.aggroed && Math.abs(m.x - m.homeX) > 540 && adx > 400) m.aggroed = false;
@@ -1128,17 +1132,22 @@ function updateMobs(dt, f) {
 }
 
 // ---------- spawning / respawn ----------
+// a spawn slot is "in view" when its x lies inside the camera view plus a small margin on both sides
+function slotInView(s) {
+  return s.x > camX - SPAWN_MARGIN && s.x < camX + W + SPAWN_MARGIN;
+}
+// respawn only outside the player's view: timer runs as usual, then the slot must stay out of view for SPAWN_DELAY
+// before the monster actually appears (ground mobs and platform guards follow the same rule)
 function updateSpawner(dt) {
   if (world.arenaLock) return;
   for (const s of world.slots) {
-    if (s.mob && !s.mob.dead) continue;
-    if (s.respawnT > 0) {
-      s.respawnT -= dt;
-      if (s.respawnT <= 0) {
-        if (Math.abs(s.x - player.x) > 240 || s.plat) {
-          const m = makeMob(s.type, s.lvl, s.x, s.plat); m.slot = s; s.mob = m; world.mobs.push(m);
-        } else s.respawnT = 2.5;
-      }
+    if (s.mob && !s.mob.dead) { s.outT = 0; continue; }
+    if (s.respawnT > 0) { s.respawnT -= dt; s.outT = 0; continue; }
+    if (slotInView(s)) { s.outT = 0; continue; }
+    s.outT += dt;
+    if (s.outT >= SPAWN_DELAY) {
+      const m = makeMob(s.type, s.lvl, s.x, s.plat); m.slot = s; s.mob = m; world.mobs.push(m);
+      s.outT = 0;
     }
   }
 }
@@ -2533,8 +2542,20 @@ function drawMob(m) {
     ctx.strokeText(nm, m.x, topY); ctx.fillText(nm, m.x, topY);
     ctx.restore();
   }
-  // hp bar for non-boss damaged mobs
-  if (!m.boss && m.hp < m.maxHp && m.state !== 'die') {
+  // "!" alert pop when this mob first notices the player
+  if (!m.boss && m.alertT > 0 && m.state !== 'die') {
+    const k = 1 - m.alertT / 0.6;
+    const ay = m.y - m.dispH - 26 - Math.sin(Math.min(1, k * 3) * Math.PI * 0.5) * 6;
+    const sc = 0.85 + 0.35 * Math.sin(Math.min(1, k * 5) * Math.PI);
+    ctx.save(); ctx.globalAlpha = m.alertT > 0.12 ? 1 : m.alertT / 0.12;
+    ctx.translate(m.x, ay); ctx.scale(sc, sc);
+    ctx.font = 'bold 23px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,8,8,0.85)'; ctx.strokeText('!', 0, 0);
+    ctx.fillStyle = '#ffd84a'; ctx.fillText('!', 0, 0);
+    ctx.restore();
+  }
+  // hp bar for non-boss mobs: always visible while aggroed, or when damaged
+  if (!m.boss && (m.aggroed || m.hp < m.maxHp) && m.state !== 'die') {
     const bw = Math.max(42, m.w * 0.95), bx = m.x - bw / 2, by = m.y - m.dispH - 10;
     ctx.fillStyle = 'rgba(8,10,18,0.78)'; rr(ctx, bx - 1, by - 1, bw + 2, 7, 3); ctx.fill();
     ctx.fillStyle = m.elite ? '#ffb86c' : '#ff5d6c'; rr(ctx, bx, by, bw * clamp(m.hp / m.maxHp, 0, 1), 5, 2.5); ctx.fill();
@@ -3166,13 +3187,15 @@ window.__AK__ = {
     return { worldW: world.worldW, arenaL: world.arenaL, portalX: world.portalX, bossX: world.boss ? world.boss.x : -1, cleared: world.cleared, portalOpen: world.portalOpen, slots: world.slots.length, pickups: world.pickups.length,
       platforms: world.platforms.length, platCount: pm.length,
       plats: world.platforms.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w })),
+      inViewSlots: world.slots.filter((s) => slotInView(s)).length, viewL: Math.round(camX - SPAWN_MARGIN), viewR: Math.round(camX + W + SPAWN_MARGIN),
       platRewards: world.platRewards.map((r) => ({ x: r.x, kind: r.kind, val: r.val, taken: r.taken, py: r.pl.y })),
       rewardExp: world.rewardExp, rewardGold: world.rewardGold,
       platPickups: world.pickups.filter((pk) => pk.plat).length,
       platPickupList: world.pickups.filter((pk) => pk.plat).map((pk) => ({ kind: pk.kind, x: Math.round(pk.x), y: Math.round(pk.y), py: pk.plat.y })),
       platMobs: pm.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), gy: Math.round(m.gy), l: m.boundL, r: m.boundR, st: m.state, ag: m.aggroed })) };
   },
-  mobList() { return world ? world.mobs.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead })) : []; },
+  mobList() { return world ? world.mobs.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive })) : []; },
+  slotList() { return world ? world.slots.map((s) => ({ x: Math.round(s.x), t: s.type, plat: !!s.plat, mob: !!(s.mob && !s.mob.dead), rt: +s.respawnT.toFixed(2), outT: +s.outT.toFixed(2), inView: slotInView(s) })) : []; },
   dbg() {
     const b = world && world.boss, p = player;
     return { gt: gt, camX: camX, shake: shake, tf: world ? world.time : -1, time: world ? world.time : -1,
