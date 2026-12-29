@@ -219,6 +219,87 @@
   #ovLoading p { font-size:.86em; letter-spacing:.24em; color:#cfd9ff; }
   .fade-in { animation:fadeIn .25s ease-out; }
   @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  /* ============ HUD extras (skill points / shop / status) ============ */
+  .chip.sp { border-color:rgba(180,130,255,.5); }
+  .chip.sp b { color:#c9a6ff; }
+  .hud-sub { display:flex; align-items:center; gap:.4em; }
+  .shop-btn { pointer-events:auto; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:.32em; padding:.3em .75em; border-radius:.6em;
+    font-size:.78em; letter-spacing:.05em; border:.08em solid rgba(255,209,102,.7); color:#2a1c08; font-weight:800;
+    background:linear-gradient(180deg,#ffe08a,#ffc247 60%,#e9a62c); box-shadow:0 .16em 0 #9a6a12, 0 .3em .6em rgba(0,0,0,.35); transition:filter .12s, transform .08s, background .15s; }
+  .shop-btn:hover { filter:brightness(1.07); }
+  .shop-btn:active { transform:translateY(.1em); }
+  .shop-btn.busy { cursor:not-allowed; background:linear-gradient(180deg, rgba(70,76,104,.92), rgba(34,38,58,.92)); color:#a3adcc; border-color:rgba(255,255,255,.18); box-shadow:0 .16em 0 #151827; }
+  .shop-btn.busy:hover { filter:none; }
+  .shop-btn.busy:active { transform:none; }
+  .btn.disabled { opacity:.45; filter:grayscale(.85); cursor:not-allowed; }
+  .btn.disabled:hover { filter:grayscale(.85); transform:none; }
+  .btn.disabled:active { transform:none; box-shadow:0 .26em 0 #9a6a12, 0 .5em 1em rgba(0,0,0,.45); }
+
+  /* ============ SHOP ============ */
+  #ovShop { padding:.9em 1.4em; }
+  .shop-panel { width:52em; max-width:96%; padding:.85em 1.4em .75em; display:flex; flex-direction:column; max-height:32.2em; }
+  .shop-head { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-bottom:.4em; }
+  .shop-head h2 { margin:0; font-size:1.3em; letter-spacing:.12em; text-align:left; color:#fff6dc; }
+  .shop-wallet { display:flex; gap:.5em; }
+  .shop-wallet .w { display:flex; align-items:center; gap:.35em; font-size:.72em; padding:.3em .7em; border-radius:.6em; background:rgba(10,12,24,.7); border:.08em solid rgba(255,255,255,.14); color:#c9d2ee; letter-spacing:.04em; white-space:nowrap; }
+  .shop-wallet .w b { font-size:1.15em; font-variant-numeric:tabular-nums; }
+  .shop-wallet .gold b { color:#ffe066; }
+  .shop-wallet .sp b { color:#c9a6ff; }
+  .shop-tabs { display:flex; gap:.45em; margin-bottom:.45em; border-bottom:.08em solid rgba(255,255,255,.12); }
+  .shop-tab { pointer-events:auto; cursor:pointer; font-family:inherit; font-weight:800; font-size:.84em; letter-spacing:.08em; color:#9fadd6; background:rgba(16,20,40,.6); border:.09em solid rgba(255,255,255,.14); border-bottom:none; border-radius:.6em .6em 0 0; padding:.4em 1.15em; transition:color .12s, background .12s; }
+  .shop-tab:hover { color:#e8edff; }
+  .shop-tab.sel { color:#2a1c08; background:linear-gradient(180deg,#ffe08a,#f5c451); border-color:rgba(255,209,102,.8); }
+  .shop-body { overflow:auto; padding-right:.3em; min-height:13em; max-height:20.6em; }
+  .shop-sec-title { display:flex; align-items:center; gap:.5em; font-size:.72em; letter-spacing:.12em; color:#ffd166; margin:.45em 0 .26em; }
+  .shop-sec-title::after { content:''; flex:1; height:.08em; background:rgba(255,255,255,.12); }
+  .shop-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:.5em; }
+  .shop-card { display:flex; flex-direction:column; gap:.2em; padding:.5em .65em .45em; border-radius:.75em; background:linear-gradient(180deg, rgba(40,48,86,.94), rgba(16,20,40,.95)); border:.1em solid rgba(255,255,255,.14); }
+  .shop-card.sold { opacity:.55; }
+  .shop-card .sc-top { display:flex; align-items:baseline; justify-content:space-between; gap:.4em; }
+  .shop-card .sc-top b { font-size:.86em; letter-spacing:.03em; }
+  .shop-card .sc-slot { font-size:.58em; color:#9fadd6; padding:.1em .5em; border-radius:.4em; background:rgba(255,255,255,.08); flex:none; white-space:nowrap; }
+  .shop-card .sc-mid { display:flex; align-items:baseline; justify-content:space-between; gap:.4em; }
+  .shop-card .sc-lv { font-size:.6em; color:#98a5cb; white-space:nowrap; }
+  .shop-card .sc-stats { font-size:.76em; color:#e8edff; font-weight:600; }
+  .sc-cmp { font-size:.6em; padding:.12em .45em; border-radius:.35em; align-self:flex-start; line-height:1.5; }
+  .sc-cmp.up { color:#8fe3a4; background:rgba(60,180,110,.16); }
+  .sc-cmp.down { color:#ffb0a8; background:rgba(220,90,80,.14); }
+  .shop-card .sc-buy { margin-top:auto; padding-top:.2em; display:flex; align-items:center; justify-content:space-between; gap:.3em; }
+  .shop-card .price { font-size:.74em; font-weight:800; color:#ffe066; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .shop-card .price.short { color:#ff8f8f; }
+  .shop-card .btn { font-size:.66em; padding:.38em .8em; letter-spacing:.04em; border-radius:.55em; box-shadow:0 .18em 0 #9a6a12; white-space:nowrap; }
+  .shop-refresh { display:flex; align-items:center; gap:.6em; margin-top:.4em; }
+  .shop-refresh span { font-size:.62em; color:#8f9bc0; }
+  .upg-row { display:flex; align-items:center; gap:.55em; padding:.28em .55em; border-radius:.65em; background:rgba(18,22,44,.72); border:.08em solid rgba(255,255,255,.1); margin-bottom:.26em; }
+  .upg-ic { flex:none; width:1.8em; height:1.8em; border-radius:.55em; display:flex; align-items:center; justify-content:center; font-size:1em; background:linear-gradient(180deg, rgba(70,60,100,.9), rgba(30,26,50,.9)); border:.08em solid rgba(255,209,102,.3); }
+  .upg-info { flex:1; min-width:0; }
+  .upg-info b { font-size:.8em; color:#fff6dc; letter-spacing:.03em; }
+  .upg-info .lvtag { font-size:.82em; color:#ffd166; margin-left:.3em; }
+  .upg-info small { display:block; font-size:.62em; color:#a7b3da; margin-top:.04em; }
+  .pips { display:flex; gap:.16em; margin-top:.16em; }
+  .pips i { width:.62em; height:.36em; border-radius:.16em; background:rgba(255,255,255,.14); }
+  .pips i.on { background:linear-gradient(90deg,#ffd166,#ff9d5c); }
+  .upg-row .btn { flex:none; font-size:.68em; padding:.36em .85em; letter-spacing:.03em; white-space:nowrap; }
+  .shop-empty { padding:1.6em 1em; text-align:center; font-size:.8em; color:#a9b6dd; line-height:1.9; }
+  .shop-empty b { color:#c9a6ff; }
+  .shop-msg { min-height:1.25em; font-size:.74em; font-weight:700; letter-spacing:.03em; color:#b6f5bd; margin-top:.18em; }
+  .shop-msg.err { color:#ff9f9f; }
+  .shop-msg.gold { color:#ffe08a; }
+  .shop-foot { display:flex; align-items:center; justify-content:space-between; gap:.8em; margin-top:.05em; }
+  .shop-keys { font-size:.62em; color:#8f9bc0; letter-spacing:.03em; }
+  .shop-foot .btn { font-size:.76em; padding:.4em 1.15em; }
+  .shop-hint { font-size:.68em; color:#b6f5bd; margin-top:.55em; text-align:center; letter-spacing:.03em; min-height:1.2em; }
+  .shop-hint.busy { color:#ffb0a8; }
+  .shop-hint.flash { animation:shakeHint .3s; }
+  @keyframes shakeHint { 0%,100%{ transform:none; } 25%{ transform:translateX(-.3em); } 75%{ transform:translateX(.3em); } }
+  /* status chips (burn / slow / freeze / poison) */
+  #hudStatus { display:flex; gap:.3em; margin-top:.05em; min-height:1.15em; flex-wrap:wrap; }
+  .st-chip { font-size:.62em; font-weight:700; padding:.12em .5em; border-radius:.45em; background:rgba(12,14,26,.78); border:.08em solid rgba(255,255,255,.18); letter-spacing:.03em; white-space:nowrap; }
+  .st-chip.burn { color:#ffb36b; border-color:rgba(255,140,70,.7); }
+  .st-chip.slow { color:#9fdcff; border-color:rgba(120,200,255,.7); }
+  .st-chip.freeze { color:#d6f1ff; border-color:rgba(180,235,255,.85); background:rgba(40,80,120,.6); }
+  .st-chip.poison { color:#b6ff7a; border-color:rgba(150,240,90,.7); }
 </style>
 </head>
 <body>
@@ -233,6 +314,7 @@
         <div class="pname"><span class="nm" id="hudName">见习骑士</span><span class="lv">Lv.<b id="hudLv">1</b></span><span class="cls" id="hudCls">战士</span></div>
         <div class="bar hp"><i id="hudHpFill"></i><span id="hudHpTxt">150 / 150</span></div>
         <div class="bar exp"><i id="hudExpFill"></i><span id="hudExpTxt">EXP 0 / 70</span></div>
+        <div id="hudStatus"></div>
       </div>
     </div>
     <div class="hud-tr">
@@ -240,8 +322,12 @@
         <div class="chip atk"><i>⚔</i><small>攻击力</small><b id="hudAtk">15</b></div>
         <div class="chip power"><i>✦</i><small>战斗力</small><b id="hudPower">0</b></div>
         <div class="chip gold"><i>●</i><small>金币</small><b id="hudGold">0</b></div>
+        <div class="chip sp"><i>💠</i><small>技能点</small><b id="hudSp">0</b></div>
       </div>
-      <div class="mapchip" id="hudMap">青草平原 · 1-3级</div>
+      <div class="hud-sub">
+        <div class="mapchip" id="hudMap">青草平原 · 1-3级</div>
+        <button class="shop-btn safe" id="btnHudShop" title="打开商店（B）"><span class="ic">🏪</span><span id="hudShopTxt">商店 B</span></button>
+      </div>
     </div>
     <div id="bossBar" class="hidden">
       <div class="bname" id="bossName">哥布林首领</div>
@@ -258,7 +344,7 @@
         <div class="skill" id="sk_potion" data-skill="potion"><div class="icon">♥</div><span class="key">H</span><span class="nm">药水</span><div class="cd"></div><div class="cdtxt"></div></div>
       </div>
     </div>
-    <div class="hud-hint">A/D 移动 · W/空格 跳跃 · S/↓ 下平台<br>J 攻击 · K/L 技能 · Shift 闪避 · H 药水 · Esc 暂停</div>
+    <div class="hud-hint">A/D 移动 · W/空格 跳跃 · S/↓ 下平台<br>J 攻击 · K/L 技能 · Shift 闪避 · H 药水 · B 商店 · Esc 暂停</div>
   </div>
 
   <!-- ================= TITLE ================= -->
@@ -324,6 +410,7 @@
         <kbd>L</kbd><span>职业技能：每位英雄专属（冲锋 / 治疗 / 增益咆哮等）</span>
         <kbd>Shift</kbd><span>闪避冲刺，带短暂无敌</span>
         <kbd>H</kbd><span>喝药水回复 40% 生命（有冷却，脱战也能回）</span>
+        <kbd>B</kbd><span>打开商店：花金币买装备、刷新货架、做永久强化；花技能点升级天赋。需脱战且附近没有怪物仇恨（也可以点右上角商店按钮或从暂停面板进入）</span>
         <kbd>E</kbd><span>击败地图首领后，在右侧传送阵进入下一张地图</span>
         <kbd>Esc / P</kbd><span>暂停：继续、切换已解锁地图、返回标题</span>
       </div>
@@ -334,6 +421,8 @@
         · 击倒每张地图的首领后，右侧<b>传送阵</b>开启，通往下一张地图；七张地图依次为青草平原 → 幽暗森林 → 腐朽矿洞 → 魔王城堡 → 熔岩裂谷 → 冰封雪原 → 剧毒沼泽，进度会自动存档。<br>
         · 部分小怪会<b>驻守在悬浮平台上</b>（多为远程怪），可以跳上去击杀，或在地面用远程手段清理。<br>
         · 有的悬浮平台上有<b>金色光柱</b>标记的宝物（经验球、金币、稀有的技能点结晶），站在地面吸不到，跳上平台即可拾取；按 <b>S/↓</b> 可从平台穿落。<br>
+        · 怪物有各自的<b>仇恨范围</b>：进入范围才会被发现并攻击（头顶会冒出 <b>!</b> 并显示血条）；脱离足够远后会返回原地回血。清完怪后，视野内的怪物刷新点不会重生，走远后才会补上。<br>
+        · 脱战（没有怪物仇恨、附近 300 步内无怪、没有敌方弹幕、不在首领战，且连续安全 1 秒）后，可按 <b>B</b> 打开<b>商店</b>：购买更强的装备、刷新货架（50 金），或升级武器淬炼 / 护甲镀层 / 药剂改良（各 10 级，永久生效并自动存档）。<br>
         · 倒下后可在当前地图入口满血复活，不会丢失等级与装备。
       </div>
       <div class="close-row"><button class="btn" id="btnHelpClose">知道了</button></div>
@@ -382,7 +471,32 @@
       <div id="pauseMaps"></div>
       <div class="btn-row">
         <button class="btn" id="btnResume">继续冒险</button>
+        <button class="btn ghost small" id="btnPauseShop">🏪 商店</button>
         <button class="btn ghost small" id="btnPauseTitle">保存并返回标题</button>
+      </div>
+      <div class="shop-hint" id="pauseShopHint"></div>
+    </div>
+  </div>
+
+  <!-- ================= SHOP ================= -->
+  <div id="ovShop" class="screen dark hidden">
+    <div class="panel shop-panel">
+      <div class="shop-head">
+        <h2>🏪 冒险者商店</h2>
+        <div class="shop-wallet">
+          <span class="w gold">● 金币 <b id="shopGold">0</b></span>
+          <span class="w sp">💠 技能点 <b id="shopSp">0</b></span>
+        </div>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab sel" id="shopTabGear">装备补给</button>
+        <button class="shop-tab" id="shopTabSkill">技能特训</button>
+      </div>
+      <div class="shop-body" id="shopBody"></div>
+      <div class="shop-msg" id="shopMsg"></div>
+      <div class="shop-foot">
+        <span class="shop-keys">Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回</span>
+        <button class="btn ghost small" id="btnShopClose">返回冒险</button>
       </div>
     </div>
   </div>

@@ -11,6 +11,8 @@ const GRAVITY = 0.62, MAX_FALL = 17, JUMP_V = -13.4, PLAYER_H = 86, HALF_W = 17;
 // spawning / aggro tuning (see docs/plan-v2.md §6)
 const SPAWN_MARGIN = 140, SPAWN_DELAY = 0.6;
 const AGGRO_Y = 150, AGGRO_Y_PLAT = 300, DEAGGRO_X = 840, DEAGGRO_Y = 320, DEAGGRO_Y_PLAT = 440;
+// shop safety (see docs/plan-v2.md §3.2)
+const SAFE_R = 300, SAFE_DY = 260, SAFE_T = 1.0;
 const SAVE_KEY = 'ak_adventure_save_v1';
 const TAU = Math.PI * 2;
 
@@ -399,7 +401,7 @@ const RARITIES = [
 const ARMOR_NAMES = ['粗布衣', '硬皮甲', '锁子甲', '秘银胸甲', '龙鳞战甲'];
 
 // ---------- state ----------
-let state = 'loading';            // loading | title | select | play | pause | dead | victory
+let state = 'loading';            // loading | title | select | play | pause | shop | dead | victory
 let savedProfile = null;          // profile loaded from localStorage at boot
 let profile = null;               // active run profile (persisted)
 let curMap = 0;
@@ -416,7 +418,7 @@ let uidSeq = 0;
 
 // ---------- profile & save ----------
 function newProfile(cls) {
-  return { cls: cls, lvl: 1, exp: 0, gold: 0, sp: 0, equip: { weapon: null, armor: null }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
+  return { cls: cls, lvl: 1, exp: 0, gold: 0, sp: 0, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
 }
 function loadSave() {
   try {
@@ -430,6 +432,8 @@ function loadSave() {
     if (p.cleared.length > MAPS.length) p.cleared.length = MAPS.length;
     if (!p.equip) p.equip = { weapon: null, armor: null };
     if (typeof p.sp !== 'number') p.sp = 0;
+    if (!p.upg || typeof p.upg !== 'object') p.upg = { atk: 0, def: 0, pot: 0 };
+    for (const k of ['atk', 'def', 'pot']) p.upg[k] = clamp(Math.floor(+p.upg[k] || 0), 0, 10);
     return p;
   } catch (e) { return null; }
 }
@@ -439,6 +443,7 @@ function saveProfile() {
   if (player) {
     profile.lvl = player.lvl; profile.exp = player.exp || 0; profile.gold = player.gold || 0; profile.sp = player.sp || 0;
     profile.equip = { weapon: player.equip.weapon || null, armor: player.equip.armor || null };
+    profile.upg = { atk: (player.upg && player.upg.atk) || 0, def: (player.upg && player.upg.def) || 0, pot: (player.upg && player.upg.pot) || 0 };
     profile.hp = Math.round(player.hp);
   }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) { /* storage may be unavailable */ }
@@ -457,9 +462,11 @@ function recalcStats(p, keepHpRatio) {
   const lv = p.lvl - 1;
   const w = p.equip.weapon, a = p.equip.armor;
   const oldMax = p.maxHp || 1;
-  p.maxHp = Math.round(C.hp + lv * C.hpGrow + (a ? a.hp || 0 : 0));
-  p.atk = Math.round((C.atk + lv * C.atkGrow + (w ? w.atk || 0 : 0)) * 10) / 10;
-  p.def = Math.round((C.def + lv * C.defGrow + (a ? a.def || 0 : 0)) * 10) / 10;
+  const up = p.upg || { atk: 0, def: 0, pot: 0 };
+  const upAtk = up.atk || 0, upDef = up.def || 0;
+  p.maxHp = Math.round(C.hp + lv * C.hpGrow + (a ? a.hp || 0 : 0) + 10 * upDef);
+  p.atk = Math.round((C.atk + lv * C.atkGrow + (w ? w.atk || 0 : 0)) * (1 + 0.02 * upAtk) * 10) / 10;
+  p.def = Math.round((C.def + lv * C.defGrow + (a ? a.def || 0 : 0) + upDef) * 10) / 10;
   p.crit = clamp(C.crit + lv * C.critGrow, 0, 0.6);
   p.power = Math.round(p.atk * 3.0 + p.maxHp * 0.35 + p.def * 2.0 + p.crit * 100 * 1.2 + p.lvl * 6);
   if (keepHpRatio && typeof p.hp === 'number') {
@@ -475,6 +482,7 @@ function makePlayer(cls, prof) {
     x: 110, y: GROUND_Y, vx: 0, vy: 0, face: 1, onGround: true,
     lvl: prof.lvl || 1, exp: prof.exp || 0, gold: prof.gold || 0, sp: prof.sp || 0,
     equip: { weapon: prof.equip && prof.equip.weapon ? prof.equip.weapon : null, armor: prof.equip && prof.equip.armor ? prof.equip.armor : null },
+    upg: { atk: (prof.upg && prof.upg.atk) || 0, def: (prof.upg && prof.upg.def) || 0, pot: (prof.upg && prof.upg.pot) || 0 },
     hp: 1, maxHp: 1, atk: 1, def: 1, crit: 0, power: 0,
     state: 'idle', stateT: 0, animT: 0, castKind: '', castHit: false, castDur: 0,
     atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0,
@@ -615,7 +623,7 @@ function buildWorld(mapIdx) {
     platforms: [], decor: [], slots: [], mobs: [], shots: [], pickups: [], particles: [], floats: [], rings: [], ghosts: [], slashes: [], zones: [],
     boss: null, bossTriggered: false, arenaLock: false, cleared: !!(profile && profile.cleared[mapIdx]),
     portalOpen: !!(profile && profile.cleared[mapIdx]), portalX: worldW - 84, prompt: '',
-    victoryT: -1, killed: 0, healOrbT: 0, platRewards: [], rewardExp: 0, rewardGold: 0,
+    victoryT: -1, killed: 0, healOrbT: 0, platRewards: [], rewardExp: 0, rewardGold: 0, safeT: SAFE_T,
   };
   // floating one-way platforms (none inside the boss arena)
   const platYs = [GROUND_Y - 104, GROUND_Y - 188];
@@ -1436,9 +1444,10 @@ function usePotion() {
   if (p.potionCd > 0) { SFX.no(); return; }
   if (p.hp >= p.maxHp) { floatText(p.x, p.y - 118, '生命已满', '#b6f5bd', 15); SFX.no(); return; }
   if (p.state === 'hurt') return;
-  p.potionCd = 12;
+  const potLv = (p.upg && p.upg.pot) || 0;
+  p.potionCd = 12 - 0.4 * potLv;
   const before = p.hp;
-  p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.4));
+  p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * (0.4 + 0.03 * potLv)));
   floatText(p.x, p.y - 112, '+' + Math.round(p.hp - before), '#7ee787', 22);
   healFx(); SFX.potion();
   saveProfile();
@@ -1608,6 +1617,7 @@ function enterMap(idx, opts) {
   p.jumpBuf = 0; p.dropT = 0; p.castHit = false;
   camX = 0; shake = 0; hurtFlash = 0; whiteFlash = 0; hitstop = 0; worldTime = 0; saveTimer = 0;
   showBossBar(false);
+  shopStock = null; shopTab = 'gear';
   $('toasts').innerHTML = '';
   const def = MAPS[idx];
   toast('【' + def.name + '】' + def.sub + ' · 推荐 ' + def.tag, 'gold');
@@ -1701,6 +1711,10 @@ function fillPausePanel() {
     };
     box.appendChild(b);
   });
+  const sBtn = $('btnPauseShop'), sHint = $('pauseShopHint');
+  const block = shopBlockReason();
+  if (sBtn) { sBtn.classList.toggle('disabled', !!block); sBtn.textContent = block ? '🏪 商店（战斗中不可用）' : '🏪 商店'; }
+  if (sHint) { sHint.textContent = block ? '⚔ ' + block + '（脱战后可打开）' : '脱战状态：可打开商店购买装备与永久强化'; sHint.className = 'shop-hint' + (block ? ' busy' : ''); }
 }
 function showVictory() {
   if (state !== 'play') return;
@@ -1750,6 +1764,7 @@ function updatePlay(dt, f) {
   updateSpawner(dt);
   if (!world.bossTriggered && world.boss && !world.boss.dead && player.x > world.arenaL + 170) triggerBoss();
   updateCamera(dt, f);
+  updateSafe(dt);
   updatePrompt();
   saveTimer += dt;
   if (saveTimer > 5) { saveTimer = 0; saveProfile(); }
@@ -2914,9 +2929,24 @@ function syncHUD(dt) {
   setText('hudAtk', String(Math.round(p.atk)));
   setText('hudPower', String(p.power));
   setText('hudGold', String(p.gold));
+  setText('hudSp', String(p.sp || 0));
   setText('hudMap', MAPS[curMap].name + ' · ' + MAPS[curMap].tag);
+  // shop button state: gold & clickable when safe, greyed "战斗中" otherwise
+  const shopReason = shopBlockReason();
+  const sbtn = $('btnHudShop');
+  if (sbtn) {
+    const skey = shopReason ? 'b' : 's';
+    if (hudCache._shopBtn !== skey) {
+      hudCache._shopBtn = skey;
+      sbtn.classList.toggle('busy', !!shopReason);
+      sbtn.classList.toggle('safe', !shopReason);
+      const tx = $('hudShopTxt'); if (tx) tx.textContent = shopReason ? '🔒 战斗中' : '商店 B';
+      sbtn.title = shopReason ? ('⚔ ' + shopReason) : '打开商店（B）';
+    }
+  }
   // skill cooldown overlays
-  const rem = [p.atkCd / C.atkInterval, p.skillCd[0] / C.s1.cd, p.skillCd[1] / C.s2.cd, p.dashCd / 1.5, p.potionCd / 12.0];
+  const potCdMax = 12 - 0.4 * ((p.upg && p.upg.pot) || 0);
+  const rem = [p.atkCd / C.atkInterval, p.skillCd[0] / C.s1.cd, p.skillCd[1] / C.s2.cd, p.dashCd / 1.5, p.potionCd / potCdMax];
   const left = [p.atkCd, p.skillCd[0], p.skillCd[1], p.dashCd, p.potionCd];
   const ids = ['sk_atk', 'sk_s1', 'sk_s2', 'sk_dash', 'sk_potion'];
   for (let i = 0; i < 5; i++) {
@@ -2959,7 +2989,7 @@ function syncHUD(dt) {
 }
 
 // ---------- screens & flow ----------
-const SCREEN_IDS = ['ovTitle', 'ovSelect', 'ovHelp', 'ovCredits', 'ovPause', 'ovDead', 'ovVictory', 'ovLoading'];
+const SCREEN_IDS = ['ovTitle', 'ovSelect', 'ovHelp', 'ovCredits', 'ovPause', 'ovShop', 'ovDead', 'ovVictory', 'ovLoading'];
 function showScreen(id) {
   for (const s of SCREEN_IDS) { const el = $(s); if (el) el.classList.toggle('hidden', s !== id); }
   if (id) { const el = $(id); el.classList.remove('fade-in'); void el.offsetWidth; el.classList.add('fade-in'); }
@@ -3060,6 +3090,225 @@ function interactPortal() {
   }
 }
 
+// ---------- shop & safe-state (see docs/plan-v2.md §3) ----------
+const UPGRADES = [
+  { key: 'atk', name: '武器淬炼', icon: '⚔', max: 10, unit: '攻击 +2% / 级', cost: (n) => 60 + 45 * (n - 1) },
+  { key: 'def', name: '护甲镀层', icon: '🛡', max: 10, unit: '防御 +1、最大生命 +10 / 级', cost: (n) => 60 + 40 * (n - 1) },
+  { key: 'pot', name: '药剂改良', icon: '🧪', max: 10, unit: '药水回复 +3%、冷却 -0.4s / 级', cost: (n) => 70 + 50 * (n - 1) },
+];
+let shopTab = 'gear';
+let shopStock = null;
+let shopMsgTimer = 0;
+
+// all safety conditions except the 1s out-of-combat dwell timer:
+// no aggroed mob, no living mob within SAFE_R x SAFE_DY, no enemy projectile, no boss fight, player not hurt/dead
+function safeNow() {
+  const w = world, p = player;
+  if (!w || !p || p.dead || p.state === 'hurt') return false;
+  const b = w.boss;
+  if (w.arenaLock || (b && b.bossActive && !b.dead)) return false;
+  for (const m of w.mobs) {
+    if (m.dead || m.state === 'die') continue;
+    if (m.boss && !m.bossActive) continue;
+    if (m.aggroed) return false;
+    if (Math.abs(m.x - p.x) <= SAFE_R && Math.abs(m.y - p.y) <= SAFE_DY) return false;
+  }
+  for (const sh of w.shots) { if (sh.owner === 'enemy') return false; }
+  return true;
+}
+function shopBlockReason() {
+  const w = world, p = player;
+  if (!w || !p) return '无法打开商店';
+  const b = w.boss;
+  if (w.arenaLock || (b && b.bossActive && !b.dead)) return '首领战斗中无法打开商店';
+  if (p.dead || p.state === 'hurt') return '受击硬直中无法打开商店';
+  let near = false;
+  for (const m of w.mobs) {
+    if (m.dead || m.state === 'die') continue;
+    if (m.boss && !m.bossActive) continue;
+    if (m.aggroed) return '附近有怪物仇恨中，无法打开商店';
+    if (Math.abs(m.x - p.x) <= SAFE_R && Math.abs(m.y - p.y) <= SAFE_DY) near = true;
+  }
+  if (near) return '附近有怪物仇恨中，无法打开商店';
+  for (const sh of w.shots) { if (sh.owner === 'enemy') return '弹幕袭来，无法打开商店'; }
+  if (w.safeT < SAFE_T) return '战斗刚结束，稍等片刻';
+  return '';
+}
+function updateSafe(dt) {
+  if (!world || !player) return;
+  world.safeT = safeNow() ? Math.min(99, world.safeT + dt) : 0;
+}
+function shopMsg(txt, cls) {
+  const el = $('shopMsg'); if (!el) return;
+  el.textContent = txt || '';
+  el.className = 'shop-msg' + (cls ? ' ' + cls : '');
+  clearTimeout(shopMsgTimer);
+  if (txt) shopMsgTimer = setTimeout(() => { if (el.textContent === txt) { el.textContent = ''; el.className = 'shop-msg'; } }, 2800);
+}
+function clearShopMsg() {
+  clearTimeout(shopMsgTimer);
+  const el = $('shopMsg'); if (el) { el.textContent = ''; el.className = 'shop-msg'; }
+}
+function shopPrice(item) { return Math.round((salvageGold(item) * 5 + 30) * (1 + 0.15 * item.rarity)); }
+function rollShopEquip() {
+  const ilvl = Math.max(1, (player ? player.lvl : 1) + 2);
+  const cleared = profile && profile.cleared ? profile.cleared.filter(Boolean).length : 0;
+  let item = rollEquip(ilvl, 0, profile.cls);
+  if (cleared >= 3 && item.rarity < 2) item = rollEquip(ilvl, 2, profile.cls);       // 3+ cleared maps: at least rare
+  if (cleared >= 5 && item.rarity < 3 && Math.random() < 0.3) item = rollEquip(ilvl, 3, profile.cls); // 5+ cleared: 30% epic
+  return item;
+}
+function ensureShopStock() {
+  if (!shopStock) shopStock = [rollShopEquip(), rollShopEquip(), rollShopEquip()].map((it) => ({ item: it, price: shopPrice(it), sold: false }));
+}
+function itemStatTxt(item) { return item.slot === 'weapon' ? ('攻击 +' + item.atk) : ('防御 +' + item.def + ' · 生命 +' + item.hp); }
+function itemCmpHtml(item) {
+  const cur = player.equip[item.slot];
+  if (!cur) return '<span class="sc-cmp up">该部位空置 · 可直接装备 ↑</span>';
+  if (item.power > cur.power) return '<span class="sc-cmp up">比当前强 +' + (item.power - cur.power) + ' ↑</span>';
+  return '<span class="sc-cmp down">比当前弱 ' + (item.power - cur.power) + ' · 购买后分解返金</span>';
+}
+function shopGearHTML() {
+  ensureShopStock();
+  const gold = player.gold;
+  let html = '<div class="shop-grid">';
+  shopStock.forEach((s, i) => {
+    const it = s.item, R = RARITIES[it.rarity];
+    const short = gold < s.price;
+    html += '<div class="shop-card' + (s.sold ? ' sold' : '') + '">' +
+      '<div class="sc-top"><b style="color:' + R.color + '">[' + R.name + '] ' + it.name + '</b><span class="sc-slot">' + (it.slot === 'weapon' ? '武器' : '护甲') + ' · 装等 ' + it.ilvl + '</span></div>' +
+      '<div class="sc-mid"><span class="sc-stats">' + itemStatTxt(it) + '</span><span class="sc-lv">战力 ' + it.power + '</span></div>' +
+      (s.sold ? '<span class="sc-cmp down">本轮已售罄</span>' : itemCmpHtml(it)) +
+      '<div class="sc-buy"><span class="price' + (short && !s.sold ? ' short' : '') + '">● ' + s.price + ' 金</span>' +
+      '<button class="btn' + ((s.sold || short) ? ' disabled' : '') + '" data-act="item" data-idx="' + i + '">' + (s.sold ? '已售罄' : '购买 [' + (i + 1) + ']') + '</button></div>' +
+      '</div>';
+  });
+  html += '</div>';
+  html += '<div class="shop-refresh"><button class="btn ghost small' + (gold < 50 ? ' disabled' : '') + '" data-act="reroll">🔄 刷新货架（50 金）[R]</button><span>进入新地图后首次打开自动免费刷新；刷新会重置 3 格货架</span></div>';
+  html += '<div class="shop-sec-title">永久强化（立即生效 · 自动存档）</div>';
+  UPGRADES.forEach((u, i) => {
+    const lv = (player.upg && player.upg[u.key]) || 0;
+    const maxed = lv >= u.max;
+    const cost = maxed ? 0 : u.cost(lv + 1);
+    const poor = !maxed && gold < cost;
+    let pips = '';
+    for (let k = 0; k < u.max; k++) pips += '<i class="' + (k < lv ? 'on' : '') + '"></i>';
+    const eff = u.key === 'atk' ? ('当前攻击 +' + lv * 2 + '%') : u.key === 'def' ? ('当前防御 +' + lv + ' · 生命 +' + lv * 10) : ('当前回复 ' + (40 + lv * 3) + '% · 冷却 ' + (12 - 0.4 * lv).toFixed(1) + 's');
+    html += '<div class="upg-row"><div class="upg-ic">' + u.icon + '</div>' +
+      '<div class="upg-info"><b>' + u.name + '<span class="lvtag">Lv.' + lv + ' / ' + u.max + '</span></b><small>' + u.unit + ' · ' + eff + '</small><div class="pips">' + pips + '</div></div>' +
+      '<button class="btn' + (maxed || poor ? ' disabled' : '') + '" data-act="upg" data-key="' + u.key + '">' + (maxed ? '已满级' : '升级 ● ' + cost + ' [' + (i + 4) + ']') + '</button></div>';
+  });
+  return html;
+}
+function shopSkillHTML() {
+  // replaced by the skill-training tab in step 5
+  return '<div class="shop-empty">💠 <b>技能特训</b> 即将开放：<br>击杀怪物有概率掉落技能点结晶，之后可在此为三条天赋加点。</div>';
+}
+function renderShop() {
+  if (!player || !profile) return;
+  ensureShopStock();
+  $('shopGold').textContent = String(player.gold);
+  $('shopSp').textContent = String(player.sp || 0);
+  $('shopTabGear').classList.toggle('sel', shopTab === 'gear');
+  $('shopTabSkill').classList.toggle('sel', shopTab === 'skill');
+  $('shopBody').innerHTML = shopTab === 'gear' ? shopGearHTML() : shopSkillHTML();
+  const keysEl = document.querySelector('.shop-keys');
+  if (keysEl) keysEl.textContent = shopTab === 'gear' ? 'Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回' : 'Tab/Q/E 切换页签 · 1-3 升级天赋 · B/Esc 返回';
+}
+function buyShopItem(i) {
+  const s = shopStock && shopStock[i];
+  if (!s || state !== 'shop') return;
+  if (s.sold) { SFX.no(); shopMsg('该装备本轮已售罄', 'err'); renderShop(); return; }
+  if (player.gold < s.price) { SFX.no(); shopMsg('金币不足：需要 ' + s.price + ' 金，当前 ' + player.gold + ' 金', 'err'); renderShop(); return; }
+  const it = s.item;
+  const cur = player.equip[it.slot];
+  const better = !cur || it.power > cur.power;
+  const oldGold = player.gold;
+  player.gold -= s.price;
+  s.sold = true;
+  // equipItem() equips a stronger item (salvaging the old one) or salvages this one automatically
+  equipItem(it);
+  const refund = player.gold - (oldGold - s.price);
+  saveProfile();
+  renderShop();
+  const R = RARITIES[it.rarity];
+  shopMsg((better ? '已装备 ' : '已分解 ') + '[' + R.name + '] ' + it.name + (refund > 0 ? (better && cur ? ' · 旧装备分解 +' + refund + ' 金' : ' · 分解 +' + refund + ' 金') : ''), better ? 'gold' : '');
+  SFX.coin();
+}
+function buyUpgrade(key) {
+  if (state !== 'shop') return;
+  const u = UPGRADES.find((x) => x.key === key); if (!u) return;
+  const cur = (player.upg && player.upg[key]) || 0;
+  if (cur >= u.max) { SFX.no(); shopMsg(u.name + ' 已满级', 'err'); return; }
+  const cost = u.cost(cur + 1);
+  if (player.gold < cost) { SFX.no(); shopMsg('金币不足：升级 ' + u.name + ' 需要 ' + cost + ' 金', 'err'); renderShop(); return; }
+  player.gold -= cost;
+  player.upg[key] = cur + 1;
+  const oldMax = player.maxHp;
+  recalcStats(player, false);
+  if (player.maxHp > oldMax) player.hp = Math.min(player.maxHp, player.hp + (player.maxHp - oldMax));
+  player.hp = Math.min(player.hp, player.maxHp);
+  saveProfile();
+  renderShop();
+  shopMsg(u.name + ' 升至 Lv.' + (cur + 1) + ' / ' + u.max + '！' + u.unit, 'gold');
+  SFX.equip();
+}
+function rerollShopStock(paid) {
+  if (state !== 'shop') return;
+  if (paid) {
+    if (player.gold < 50) { SFX.no(); shopMsg('金币不足：刷新货架需要 50 金', 'err'); renderShop(); return; }
+    player.gold -= 50;
+  }
+  shopStock = [rollShopEquip(), rollShopEquip(), rollShopEquip()].map((it) => ({ item: it, price: shopPrice(it), sold: false }));
+  saveProfile();
+  renderShop();
+  shopMsg(paid ? '货架已刷新（-50 金）' : '新货架已就绪', '');
+  SFX.coin();
+}
+function shopHotkey(n) {
+  if (shopTab === 'gear') {
+    if (shopStock && n < shopStock.length) buyShopItem(n);
+    else if (n >= 3 && n < 6) buyUpgrade(UPGRADES[n - 3].key);
+  }
+}
+function switchShopTab() {
+  if (state !== 'shop') return;
+  shopTab = shopTab === 'gear' ? 'skill' : 'gear';
+  SFX.click();
+  clearShopMsg();
+  renderShop();
+}
+function tryOpenShop(fromPause) {
+  if (state !== 'play' && state !== 'pause') return false;
+  const reason = shopBlockReason();
+  if (reason) {
+    SFX.no();
+    if (state === 'pause') {
+      const hint = $('pauseShopHint');
+      if (hint) { hint.textContent = '⚔ ' + reason + '（脱战后可打开）'; hint.className = 'shop-hint busy'; hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash'); }
+    } else {
+      toast('⚔ ' + reason, 'red');
+    }
+    return false;
+  }
+  state = 'shop';
+  for (const k in keys) keys[k] = false;
+  ensureShopStock();
+  renderShop();
+  clearShopMsg();
+  showScreen('ovShop');
+  SFX.click();
+  return true;
+}
+function closeShop() {
+  if (state !== 'shop') return;
+  state = 'play';
+  for (const k in keys) keys[k] = false;
+  showScreen(null);
+  SFX.click();
+  saveProfile();
+}
+
 // ---------- input ----------
 function onKeyDown(code) {
   const modalOpen = !$('ovHelp').classList.contains('hidden') || !$('ovCredits').classList.contains('hidden');
@@ -3083,6 +3332,7 @@ function onKeyDown(code) {
   }
   if (state === 'play') {
     if (code === 'Escape' || code === 'KeyP') { pauseGame(); return; }
+    if (code === 'KeyB') { tryOpenShop(false); return; }
     if (!player) return;
     if (code === 'KeyJ') tryAttack();
     else if (code === 'KeyK') useSkill(0);
@@ -3094,7 +3344,17 @@ function onKeyDown(code) {
     else if (code === 'KeyE') interactPortal();
     return;
   }
-  if (state === 'pause') { if (code === 'Escape' || code === 'KeyP') resumeGame(); return; }
+  if (state === 'pause') { if (code === 'Escape' || code === 'KeyP') resumeGame(); else if (code === 'KeyB') tryOpenShop(true); return; }
+  if (state === 'shop') {
+    if (code === 'Escape' || code === 'KeyB') closeShop();
+    else if (code === 'Tab' || code === 'KeyQ' || code === 'KeyE') switchShopTab();
+    else if (code === 'KeyR') rerollShopStock(true);
+    else if (code.indexOf('Digit') === 0 || code.indexOf('Numpad') === 0) {
+      const d = code.charAt(code.length - 1);
+      if (d >= '1' && d <= '9') shopHotkey(parseInt(d, 10) - 1);
+    }
+    return;
+  }
   if (state === 'dead') { if (code === 'Enter' || code === 'Space') revive(); return; }
   if (state === 'victory') { if (code === 'Enter' || code === 'Space') { state = 'play'; showScreen(null); } return; }
 }
@@ -3110,6 +3370,19 @@ function bindUI() {
   selectClassCard(selCls);
   $('btnPickClass').onclick = () => { if (state === 'select') pickClass(selCls); };
   $('btnResume').onclick = () => resumeGame();
+  $('btnPauseShop').onclick = () => { if (state === 'pause') tryOpenShop(true); };
+  $('btnHudShop').onclick = () => { if (state === 'play') tryOpenShop(false); };
+  $('btnShopClose').onclick = () => closeShop();
+  $('shopTabGear').onclick = () => { if (state !== 'shop') return; shopTab = 'gear'; SFX.click(); clearShopMsg(); renderShop(); };
+  $('shopTabSkill').onclick = () => { if (state !== 'shop') return; shopTab = 'skill'; SFX.click(); clearShopMsg(); renderShop(); };
+  $('shopBody').addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el || state !== 'shop') return;
+    const act = el.getAttribute('data-act');
+    if (act === 'item') buyShopItem(+el.getAttribute('data-idx'));
+    else if (act === 'upg') buyUpgrade(el.getAttribute('data-key'));
+    else if (act === 'reroll') rerollShopStock(true);
+  });
   $('btnPauseTitle').onclick = () => { SFX.click(); saveProfile(); showTitle(); };
   $('btnRevive').onclick = () => revive();
   $('btnDeadTitle').onclick = () => { SFX.click(); saveProfile(); showTitle(); };
@@ -3119,7 +3392,7 @@ function bindUI() {
 }
 window.addEventListener('keydown', (e) => {
   const code = e.code;
-  if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') e.preventDefault();
+  if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' || (state === 'shop' && code === 'Tab')) e.preventDefault();
   if (e.repeat) { if (!keys[code]) keys[code] = true; return; }
   keys[code] = true;
   onKeyDown(code);
@@ -3194,12 +3467,28 @@ window.__AK__ = {
       platPickupList: world.pickups.filter((pk) => pk.plat).map((pk) => ({ kind: pk.kind, x: Math.round(pk.x), y: Math.round(pk.y), py: pk.plat.y })),
       platMobs: pm.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), gy: Math.round(m.gy), l: m.boundL, r: m.boundR, st: m.state, ag: m.aggroed })) };
   },
+  shopInfo() {
+    return {
+      state: state, safe: safeNow(), safeT: world ? +world.safeT.toFixed(2) : -1, reason: shopBlockReason(), tab: shopTab,
+      stock: shopStock ? shopStock.map((s) => ({ name: s.item.name, slot: s.item.slot, rarity: s.item.rarity, ilvl: s.item.ilvl, power: s.item.power, price: s.price, sold: s.sold })) : [],
+      upg: player && player.upg ? { atk: player.upg.atk, def: player.upg.def, pot: player.upg.pot } : null,
+      gold: player ? player.gold : 0, sp: player ? (player.sp || 0) : 0,
+      atk: player ? player.atk : 0, def: player ? player.def : 0, maxHp: player ? player.maxHp : 0, hp: player ? Math.round(player.hp) : 0,
+      potionCd: player ? +player.potionCd.toFixed(2) : 0, lvl: player ? player.lvl : 0,
+      equipPow: player ? { weapon: player.equip.weapon ? player.equip.weapon.power : 0, armor: player.equip.armor ? player.equip.armor.power : 0 } : null,
+      equip: player ? {
+        weapon: player.equip.weapon ? { name: player.equip.weapon.name, ilvl: player.equip.weapon.ilvl, rarity: player.equip.weapon.rarity, power: player.equip.weapon.power, salvage: salvageGold(player.equip.weapon) } : null,
+        armor: player.equip.armor ? { name: player.equip.armor.name, ilvl: player.equip.armor.ilvl, rarity: player.equip.armor.rarity, power: player.equip.armor.power, salvage: salvageGold(player.equip.armor) } : null,
+      } : null,
+    };
+  },
+  setGold(n) { if (player) { player.gold = Math.max(0, n | 0); if (profile) profile.gold = player.gold; } },
   mobList() { return world ? world.mobs.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive })) : []; },
   slotList() { return world ? world.slots.map((s) => ({ x: Math.round(s.x), t: s.type, plat: !!s.plat, mob: !!(s.mob && !s.mob.dead), rt: +s.respawnT.toFixed(2), outT: +s.outT.toFixed(2), inView: slotInView(s) })) : []; },
   dbg() {
     const b = world && world.boss, p = player;
     return { gt: gt, camX: camX, shake: shake, tf: world ? world.time : -1, time: world ? world.time : -1,
-      p: p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, hp: p.hp, state: p.state, dashT: p.dashT, atkCd: p.atkCd, stateT: p.stateT, onGround: p.onGround, dropT: p.dropT, face: p.face } : null,
+      p: p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, hp: p.hp, state: p.state, dashT: p.dashT, atkCd: p.atkCd, stateT: p.stateT, onGround: p.onGround, dropT: p.dropT, face: p.face, potCd: p.potionCd } : null,
       b: b ? { x: b.x, y: b.y, vx: b.vx, vy: b.vy, hp: b.hp, state: b.state, action: b.action, actionT: b.actionT, face: b.face, meleeCd: b.meleeCd, castCd: b.castCd, chargeCd: b.chargeCd, animT: b.animT, dispH: b.dispH, h: b.h, w: b.w } : null,
       shots: world ? world.shots.length : 0, particles: world ? world.particles.length : 0 };
   },
