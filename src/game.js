@@ -349,37 +349,37 @@ const ENEMIES = {
 const MAPS = [
   { id: 0, name: '青草平原', tag: '1-3 级', sub: '哥布林与史莱姆的乐园', theme: 'plains', seed: 1107, worldW: 4200,
     pools: [{ t: 'slime', w: 55, lv: [1, 2] }, { t: 'goblin', w: 45, lv: [1, 2] }],
-    platPools: [{ t: 'goblin', w: 100, lv: [1, 2] }], platMob: 0.5,
+    platPools: [{ t: 'goblin', w: 100, lv: [1, 2] }], platMob: 0.5, platReward: 0.5,
     spawnStart: 520, spawnEnd: 3040, spawnStep: 300,
     boss: 'goblin_chief', bossLv: 4, bossX: 3880 },
   { id: 1, name: '幽暗森林', tag: '4-6 级', sub: '山贼与暗林哥布林盘踞的密林', theme: 'forest', seed: 2309, worldW: 4700,
     pools: [{ t: 'bandit', w: 50, lv: [4, 5] }, { t: 'dark_goblin', w: 50, lv: [4, 5] }],
-    platPools: [{ t: 'dark_goblin', w: 100, lv: [4, 5] }], platMob: 0.5,
+    platPools: [{ t: 'dark_goblin', w: 100, lv: [4, 5] }], platMob: 0.5, platReward: 0.5,
     spawnStart: 560, spawnEnd: 3540, spawnStep: 310,
     boss: 'bandit_chief', bossLv: 7, bossX: 4380 },
   { id: 2, name: '腐朽矿洞', tag: '7-10 级', sub: '亡灵与兽人在此徘徊', theme: 'mine', seed: 3713, worldW: 5200,
     pools: [{ t: 'reaper2', w: 48, lv: [7, 8] }, { t: 'orc', w: 52, lv: [7, 9] }],
-    platPools: [{ t: 'reaper2', w: 100, lv: [7, 9] }], platMob: 0.55,
+    platPools: [{ t: 'reaper2', w: 100, lv: [7, 9] }], platMob: 0.55, platReward: 0.55,
     spawnStart: 620, spawnEnd: 4040, spawnStep: 320,
     boss: 'reaper_lord', bossLv: 10, bossX: 4880 },
   { id: 3, name: '魔王城堡', tag: '11-15 级', sub: '堕落天使王的王座之间', theme: 'castle', seed: 5321, worldW: 5100,
     pools: [{ t: 'fallen_priest', w: 48, lv: [11, 12] }, { t: 'orc_guard', w: 50, lv: [11, 12] }, { t: 'ogre', w: 14, lv: [12, 13] }],
-    platPools: [{ t: 'fallen_priest', w: 100, lv: [11, 12] }], platMob: 0.55,
+    platPools: [{ t: 'fallen_priest', w: 100, lv: [11, 12] }], platMob: 0.55, platReward: 0.55,
     spawnStart: 640, spawnEnd: 3960, spawnStep: 350,
     boss: 'angel_king', bossLv: 15, bossX: 4780 },
   { id: 4, name: '熔岩裂谷', tag: '16-19 级', sub: '烈焰蝠与黑曜石骑士盘踞的火山裂谷', theme: 'lava', seed: 6131, worldW: 5600,
     pools: [{ t: 'fire_bat', w: 30, lv: [16, 17] }, { t: 'lava_slime', w: 25, lv: [16, 17] }, { t: 'magma_knight', w: 25, lv: [16, 18] }, { t: 'flame_acolyte', w: 20, lv: [17, 18] }],
-    platPools: [{ t: 'flame_acolyte', w: 55, lv: [17, 18] }, { t: 'fire_bat', w: 45, lv: [16, 17] }], platMob: 0.6,
+    platPools: [{ t: 'flame_acolyte', w: 55, lv: [17, 18] }, { t: 'fire_bat', w: 45, lv: [16, 17] }], platMob: 0.6, platReward: 0.6,
     spawnStart: 660, spawnEnd: 4420, spawnStep: 340,
     boss: 'lava_beast', bossLv: 20, bossX: 5280 },
   { id: 5, name: '冰封雪原', tag: '20-24 级', sub: '雪狼与冰霜术士游荡的永冻荒原', theme: 'ice', seed: 7213, worldW: 5800,
     pools: [{ t: 'snow_wolf', w: 30, lv: [20, 22] }, { t: 'frost_goblin', w: 30, lv: [20, 21] }, { t: 'frost_slime', w: 20, lv: [20, 22] }, { t: 'frost_warlock', w: 20, lv: [21, 23] }],
-    platPools: [{ t: 'frost_warlock', w: 60, lv: [21, 23] }, { t: 'frost_goblin', w: 40, lv: [20, 21] }], platMob: 0.6,
+    platPools: [{ t: 'frost_warlock', w: 60, lv: [21, 23] }, { t: 'frost_goblin', w: 40, lv: [20, 21] }], platMob: 0.6, platReward: 0.6,
     spawnStart: 680, spawnEnd: 4620, spawnStep: 350,
     boss: 'frost_queen', bossLv: 25, bossX: 5480 },
   { id: 6, name: '剧毒沼泽', tag: '25-29 级', sub: '毒菇与腐沼祭司滋生的瘴气泥潭', theme: 'toxic', seed: 8317, worldW: 6000,
     pools: [{ t: 'toxic_shroom', w: 30, lv: [25, 27] }, { t: 'toxic_slime', w: 25, lv: [25, 27] }, { t: 'swamp_goblin', w: 25, lv: [25, 27] }, { t: 'blight_priest', w: 20, lv: [26, 28] }],
-    platPools: [{ t: 'toxic_shroom', w: 70, lv: [25, 27] }, { t: 'blight_priest', w: 30, lv: [26, 28] }], platMob: 0.6,
+    platPools: [{ t: 'toxic_shroom', w: 70, lv: [25, 27] }, { t: 'blight_priest', w: 30, lv: [26, 28] }], platMob: 0.6, platReward: 0.6,
     spawnStart: 700, spawnEnd: 4820, spawnStep: 360,
     boss: 'shroom_king', bossLv: 30, bossX: 5680 },
 ];
@@ -412,7 +412,7 @@ let uidSeq = 0;
 
 // ---------- profile & save ----------
 function newProfile(cls) {
-  return { cls: cls, lvl: 1, exp: 0, gold: 0, equip: { weapon: null, armor: null }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
+  return { cls: cls, lvl: 1, exp: 0, gold: 0, sp: 0, equip: { weapon: null, armor: null }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
 }
 function loadSave() {
   try {
@@ -425,6 +425,7 @@ function loadSave() {
     while (p.cleared.length < MAPS.length) p.cleared.push(false);
     if (p.cleared.length > MAPS.length) p.cleared.length = MAPS.length;
     if (!p.equip) p.equip = { weapon: null, armor: null };
+    if (typeof p.sp !== 'number') p.sp = 0;
     return p;
   } catch (e) { return null; }
 }
@@ -432,7 +433,7 @@ function saveProfile() {
   if (!profile) return;
   profile.map = curMap;
   if (player) {
-    profile.lvl = player.lvl; profile.exp = player.exp || 0; profile.gold = player.gold || 0;
+    profile.lvl = player.lvl; profile.exp = player.exp || 0; profile.gold = player.gold || 0; profile.sp = player.sp || 0;
     profile.equip = { weapon: player.equip.weapon || null, armor: player.equip.armor || null };
     profile.hp = Math.round(player.hp);
   }
@@ -468,7 +469,7 @@ function makePlayer(cls, prof) {
   const p = {
     cls: cls, C: C,
     x: 110, y: GROUND_Y, vx: 0, vy: 0, face: 1, onGround: true,
-    lvl: prof.lvl || 1, exp: prof.exp || 0, gold: prof.gold || 0,
+    lvl: prof.lvl || 1, exp: prof.exp || 0, gold: prof.gold || 0, sp: prof.sp || 0,
     equip: { weapon: prof.equip && prof.equip.weapon ? prof.equip.weapon : null, armor: prof.equip && prof.equip.armor ? prof.equip.armor : null },
     hp: 1, maxHp: 1, atk: 1, def: 1, crit: 0, power: 0,
     state: 'idle', stateT: 0, animT: 0, castKind: '', castHit: false, castDur: 0,
@@ -610,7 +611,7 @@ function buildWorld(mapIdx) {
     platforms: [], decor: [], slots: [], mobs: [], shots: [], pickups: [], particles: [], floats: [], rings: [], ghosts: [], slashes: [], zones: [],
     boss: null, bossTriggered: false, arenaLock: false, cleared: !!(profile && profile.cleared[mapIdx]),
     portalOpen: !!(profile && profile.cleared[mapIdx]), portalX: worldW - 84, prompt: '',
-    victoryT: -1, killed: 0, healOrbT: 0,
+    victoryT: -1, killed: 0, healOrbT: 0, platRewards: [], rewardExp: 0, rewardGold: 0,
   };
   // floating one-way platforms (none inside the boss arena)
   const platYs = [GROUND_Y - 104, GROUND_Y - 188];
@@ -660,6 +661,58 @@ function buildWorld(mapIdx) {
       const lvl = pp.lv[0] + Math.floor(rng() * (pp.lv[1] - pp.lv[0] + 1));
       const px = Math.round(pl.x + pl.w * (0.34 + rng() * 0.32));
       w.slots.push({ type: pp.t, x: px, lvl: lvl, mob: null, respawnT: 0, plat: pl });
+    }
+  }
+  // platform treasures (generated after slots so the random stream for platforms/mobs stays unchanged)
+  let avgExp = 0, avgGold = 0;
+  for (const pp of def.pools) {
+    const e = ENEMIES[pp.t];
+    avgExp += e.exp * pp.w / totalW;
+    avgGold += ((e.gold[0] + e.gold[1]) / 2) * pp.w / totalW;
+  }
+  w.rewardExp = Math.max(5, Math.round(avgExp * 1.15 * 1.2));
+  w.rewardGold = Math.max(3, Math.round(avgGold * 1.5));
+  const rwChance = def.platReward == null ? 0.5 : def.platReward;
+  // candidates: any platform wide enough; upper-layer ones need a lower platform within a comfortable jump
+  const rwCands = [];
+  for (const pl of w.platforms) {
+    if (pl.w < 110) continue;
+    if (pl.y < GROUND_Y - 150) {
+      let reachable = false;
+      for (const o of w.platforms) {
+        if (o === pl || o.y < GROUND_Y - 150) continue;
+        const gap = o.x < pl.x ? pl.x - (o.x + o.w) : o.x - (pl.x + pl.w);
+        if (gap <= 150) { reachable = true; break; }
+      }
+      if (!reachable) continue;
+    }
+    rwCands.push(pl);
+  }
+  const rwPicked = rwCands.filter(() => rng() <= rwChance);
+  // guarantee at least 3 treasure platforms per map
+  if (rwPicked.length < 3) {
+    for (const pl of rwCands) { if (rwPicked.length >= 3) break; if (rwPicked.indexOf(pl) < 0) rwPicked.push(pl); }
+    rwPicked.sort((a, b) => a.x - b.x);
+  }
+  let rareUsed = false;
+  for (const pl of rwPicked) {
+    const cx = pl.x + pl.w / 2;
+    const rare = !rareUsed && rng() < 0.06;
+    const hasGold = rng() < 0.6;
+    if (rare) rareUsed = true;
+    const items = [];
+    if (hasGold || rare) {
+      items.push({ kind: 'exp', val: w.rewardExp, x: Math.round(cx - 15) });
+      items.push({ kind: rare ? 'sp' : 'gold', val: rare ? 1 : w.rewardGold, x: Math.round(cx + 17) });
+    } else {
+      items.push({ kind: 'exp', val: w.rewardExp, x: Math.round(cx) });
+    }
+    for (const it of items) {
+      const reward = { pl: pl, x: it.x, kind: it.kind, val: it.val, taken: false, pk: null };
+      const pk = { kind: it.kind, x: it.x, y: pl.y - 12, vx: 0, vy: 0, val: it.val, life: 1e9, t: 0, plat: pl, reward: reward };
+      reward.pk = pk;
+      w.platRewards.push(reward);
+      w.pickups.push(pk);
     }
   }
   w.slots.forEach((s) => { const m = makeMob(s.type, s.lvl, s.x, s.plat); m.slot = s; s.mob = m; w.mobs.push(m); });
@@ -755,10 +808,19 @@ function spawnDrops(m) {
 
 function collectPickup(pk) {
   const p = player;
+  if (pk.reward) pk.reward.taken = true;
   if (pk.kind === 'exp') {
     gainExp(pk.val);
     SFX.pickup();
-    if (pk.val >= 30) floatText(pk.x, pk.y - 16, '+' + pk.val + ' 经验', '#8fd3ff', 15);
+    if (pk.val >= 30 || pk.plat) floatText(pk.x, pk.y - 16, '+' + pk.val + ' 经验', '#8fd3ff', 15);
+    if (pk.plat) SFX.coin();
+  } else if (pk.kind === 'sp') {
+    const n = pk.val || 1;
+    p.sp = (p.sp || 0) + n;
+    if (profile) profile.sp = (profile.sp || 0) + n;
+    SFX.coin(); SFX.pickup();
+    floatText(pk.x, pk.y - 20, '+' + n + ' 技能点', '#d6a6ff', 18);
+    ring(p.x, p.y - 44, 70, '#b07bff', 0.45, { width: 4 });
   } else if (pk.kind === 'gold') {
     p.gold += pk.val;
     SFX.coin();
@@ -1145,21 +1207,30 @@ function updatePickups(dt, f) {
   const list = world.pickups;
   for (let i = list.length - 1; i >= 0; i--) {
     const pk = list[i];
-    pk.t += dt; pk.life -= dt;
-    // bounce physics
+    pk.t += dt;
+    if (!pk.plat) pk.life -= dt;
+    // bounce physics: platform treasures bounce & rest on their platform and never fall to the ground
     pk.vy += 0.5 * f; pk.y += pk.vy * f; pk.x += pk.vx * f;
-    if (pk.y >= GROUND_Y - 12) {
+    if (pk.plat) {
+      const restY = pk.plat.y - 12;
+      if (pk.y >= restY) { pk.y = restY; if (pk.vy > 1.6) pk.vy = -pk.vy * 0.38; else pk.vy = 0; pk.vx *= 0.6; }
+      pk.x = clamp(pk.x, pk.plat.x + 6, pk.plat.x + pk.plat.w - 6);
+    } else if (pk.y >= GROUND_Y - 12) {
       pk.y = GROUND_Y - 12;
       if (pk.vy > 1.6) { pk.vy = -pk.vy * 0.38; } else { pk.vy = 0; pk.vx *= 0.6; }
     }
     const tx = p.x, ty = p.y - 40;
     const dx = tx - pk.x, dy = ty - pk.y, d = Math.hypot(dx, dy) || 1;
-    const magnetR = pk.kind === 'equip' ? 120 : 175;
-    if (pk.t > 0.35 && !p.dead && d < magnetR) {
+    const magnetR = pk.kind === 'equip' ? 120 : pk.plat ? 140 : 175;
+    // platform treasure only reacts when the player is at platform height (standing on / landing on it)
+    const reachable = !pk.plat || Math.abs(p.y - pk.plat.y) <= 12;
+    if (pk.t > 0.35 && !p.dead && d < magnetR && reachable) {
       const pull = (1 - d / magnetR) * 1.15 + 0.22;
-      pk.x += dx / d * pull * 10 * f; pk.y += dy / d * pull * 10 * f;
+      pk.x += dx / d * pull * 10 * f;
+      if (!pk.plat) pk.y += dy / d * pull * 10 * f;
     }
-    if (pk.t > 0.25 && !p.dead && d < 30) {
+    const collectR = pk.plat ? 42 : 30;
+    if (pk.t > 0.25 && !p.dead && d < collectR && reachable) {
       collectPickup(pk); list.splice(i, 1); continue;
     }
     if (pk.life <= 0) list.splice(i, 1);
@@ -2330,6 +2401,25 @@ function drawBgDecor() { /* placeholder for potential foreground layer */ }
 
 // ---------- entity rendering ----------
 function drawPickups() {
+  // golden beacons over uncollected platform treasures (drawn behind pickups)
+  for (const r of world.platRewards) {
+    if (r.taken) continue;
+    const by = r.pl.y, bx = r.x;
+    const pulse = 0.55 + 0.25 * Math.sin(gt * 3 + r.x * 0.03);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const bg = ctx.createLinearGradient(0, by - 70, 0, by);
+    bg.addColorStop(0, 'rgba(255,214,110,0)');
+    bg.addColorStop(1, 'rgba(255,214,110,' + (0.30 * pulse).toFixed(3) + ')');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.moveTo(bx - 5, by - 70); ctx.lineTo(bx + 5, by - 70); ctx.lineTo(bx + 15, by); ctx.lineTo(bx - 15, by); ctx.closePath(); ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      const ph = frac(gt * 0.55 + k / 3 + r.x * 0.01);
+      const sy = by - ph * 64, sa = Math.sin(ph * Math.PI) * 0.9;
+      ctx.fillStyle = 'rgba(255,235,160,' + sa.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(bx + Math.sin(gt * 2 + k * 2.1) * 9, sy, 2.1, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
   for (const pk of world.pickups) {
     const fade = pk.life < 3 ? clamp(pk.life / 3, 0, 1) * (0.5 + 0.5 * Math.abs(Math.sin(gt * 8))) : 1;
     ctx.save(); ctx.globalAlpha = fade;
@@ -2343,7 +2433,7 @@ function drawPickups() {
       ctx.fillStyle = '#8fdcff'; ctx.beginPath(); ctx.moveTo(pk.x, y - 8); ctx.lineTo(pk.x + 6, y); ctx.lineTo(pk.x, y + 8); ctx.lineTo(pk.x - 6, y); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#e8f9ff'; ctx.beginPath(); ctx.moveTo(pk.x, y - 8); ctx.lineTo(pk.x + 6, y); ctx.lineTo(pk.x, y); ctx.closePath(); ctx.fill();
     } else if (pk.kind === 'gold') {
-      drawShadow(ctx, pk.x, GROUND_Y, 9, 0.2);
+      drawShadow(ctx, pk.x, pk.plat ? pk.plat.y : GROUND_Y, 9, 0.2);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(pk.x, y, 1, pk.x, y, 16);
       g.addColorStop(0, 'rgba(255,220,110,0.5)'); g.addColorStop(1, 'rgba(255,200,80,0)');
@@ -2362,7 +2452,7 @@ function drawPickups() {
       ctx.fillStyle = '#d9ffe3'; ctx.beginPath(); ctx.arc(pk.x - 3, y - 3, 2, 0, TAU); ctx.fill();
     } else if (pk.kind === 'equip') {
       const R = RARITIES[pk.item.rarity];
-      drawShadow(ctx, pk.x, GROUND_Y, 12, 0.22);
+      drawShadow(ctx, pk.x, pk.plat ? pk.plat.y : GROUND_Y, 12, 0.22);
       // light beam
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const bg = ctx.createLinearGradient(0, y - 90, 0, y + 10);
@@ -2373,6 +2463,16 @@ function drawPickups() {
       ctx.strokeStyle = R.color; ctx.lineWidth = 3; rr(ctx, pk.x - 11, y - 11, 22, 22, 5); ctx.stroke();
       ctx.fillStyle = R.color; ctx.fillRect(pk.x - 11, y - 3, 22, 5);
       ctx.fillStyle = '#fff'; ctx.fillRect(pk.x - 3, y - 8, 6, 6);
+    } else if (pk.kind === 'sp') {
+      // skill point crystal
+      drawShadow(ctx, pk.x, pk.plat ? pk.plat.y : GROUND_Y, 10, 0.22);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const gsp = ctx.createRadialGradient(pk.x, y, 1, pk.x, y, 22);
+      gsp.addColorStop(0, 'rgba(190,140,255,0.7)'); gsp.addColorStop(1, 'rgba(140,90,255,0)');
+      ctx.fillStyle = gsp; ctx.beginPath(); ctx.arc(pk.x, y, 22, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#b985ff'; ctx.beginPath(); ctx.moveTo(pk.x, y - 11); ctx.lineTo(pk.x + 7, y - 2); ctx.lineTo(pk.x, y + 11); ctx.lineTo(pk.x - 7, y - 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ecd9ff'; ctx.beginPath(); ctx.moveTo(pk.x, y - 11); ctx.lineTo(pk.x + 7, y - 2); ctx.lineTo(pk.x, y + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(pk.x - 2, y - 4, 1.6, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
@@ -3052,7 +3152,7 @@ window.__AK__ = {
   warp(mapIdx) { if (state === 'play') { enterMap(clamp(mapIdx, 0, LAST_MAP), { keepPlayer: true }); } },
   warpX(x) { if (state === 'play' && player) { player.x = x; camX = clamp(x - W * 0.42, 0, world.worldW - W); } },
   god(on) { window.__AK_GOD__ = !!on; },
-  state() { return { state: state, cls: profile && profile.cls, lvl: player && player.lvl, hp: player && Math.round(player.hp), maxHp: player && player.maxHp, atk: player && player.atk, power: player && player.power, gold: player && player.gold, map: curMap, px: player && Math.round(player.x), enemies: world ? world.mobs.filter((m) => !m.dead).length : 0, bossActive: !!(world && world.boss && world.boss.bossActive), bossHp: world && world.boss ? world.boss.hp : -1, cleared: profile && profile.cleared, kills: profile && profile.kills, buff: player && player.buffT > 0, cast: player && player.castKind, zones: world ? world.zones.length : 0, invuln: player && player.invuln > 0 }; },
+  state() { return { state: state, cls: profile && profile.cls, lvl: player && player.lvl, exp: player && player.exp, sp: player && player.sp, hp: player && Math.round(player.hp), maxHp: player && player.maxHp, atk: player && player.atk, power: player && player.power, gold: player && player.gold, map: curMap, px: player && Math.round(player.x), enemies: world ? world.mobs.filter((m) => !m.dead).length : 0, bossActive: !!(world && world.boss && world.boss.bossActive), bossHp: world && world.boss ? world.boss.hp : -1, cleared: profile && profile.cleared, kills: profile && profile.kills, buff: player && player.buffT > 0, cast: player && player.castKind, zones: world ? world.zones.length : 0, invuln: player && player.invuln > 0 }; },
   level(n) { if (player) { player.lvl = Math.max(1, n | 0); recalcStats(player, false); player.hp = player.maxHp; } },
   equip(ilvl, boost) { if (player) equipItem(rollEquip(ilvl || 5, boost || 0, profile.cls)); },
   dmg(n) { if (player && state === 'play') hurtPlayer(n || 30, 1); },
@@ -3066,6 +3166,10 @@ window.__AK__ = {
     return { worldW: world.worldW, arenaL: world.arenaL, portalX: world.portalX, bossX: world.boss ? world.boss.x : -1, cleared: world.cleared, portalOpen: world.portalOpen, slots: world.slots.length, pickups: world.pickups.length,
       platforms: world.platforms.length, platCount: pm.length,
       plats: world.platforms.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w })),
+      platRewards: world.platRewards.map((r) => ({ x: r.x, kind: r.kind, val: r.val, taken: r.taken, py: r.pl.y })),
+      rewardExp: world.rewardExp, rewardGold: world.rewardGold,
+      platPickups: world.pickups.filter((pk) => pk.plat).length,
+      platPickupList: world.pickups.filter((pk) => pk.plat).map((pk) => ({ kind: pk.kind, x: Math.round(pk.x), y: Math.round(pk.y), py: pk.plat.y })),
       platMobs: pm.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), gy: Math.round(m.gy), l: m.boundL, r: m.boundR, st: m.state, ag: m.aggroed })) };
   },
   mobList() { return world ? world.mobs.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead })) : []; },
