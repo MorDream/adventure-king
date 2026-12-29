@@ -45,6 +45,21 @@ ZIP_CHARS = {
         "zip": "free_rpg_sprites.zip", "target_h": 54, "flip": False, "mode": "crop", "prefix": "Free RPG Sprites/PNG_/SLIME04",
         "dirs": {"idle": "01-Idle", "run": "02-Move", "attack": "03-Attack", "hurt": "04-Hurt", "die": "05-Dead", "jump": "02-Move"},
     },
+    "wolf": {
+        "zip": "wolf.zip", "target_h": 88, "flip": False, "mode": "crop", "prefix": "Wolf",
+        "dirs": {"idle": "Idle", "run": "Run", "attack": "Attack", "hurt": "Hurt", "die": "Dead", "jump": "Run"},
+        "limits": {"idle": 8, "run": 8, "attack": 8, "hurt": 4, "die": 8, "jump": 1},
+    },
+    "mushroom": {
+        "zip": "mushroom.zip", "target_h": 84, "flip": False, "mode": "crop", "prefix": "Mushroom",
+        "dirs": {"idle": "01_Idle", "run": "02_Walk", "attack": "03_Attack", "hurt": "04_Hurt", "die": "05_Dead", "jump": "02_Walk"},
+        "limits": {"idle": 8, "run": 8, "attack": 8, "hurt": 4, "die": 8, "jump": 1},
+    },
+    "bat": {
+        "zip": "bat.zip", "target_h": 62, "flip": False, "mode": "crop", "prefix": "_02",
+        "dirs": {"idle": "01-Idle", "run": "02-Fly", "attack": "03-Attack", "hurt": "04-Hurt/NoFX", "die": "05-Die", "jump": "02-Fly"},
+        "limits": {"idle": 8, "run": 8, "attack": 8, "hurt": 4, "die": 8, "jump": 1},
+    },
 }
 
 FOLDER_CHARS = {
@@ -62,12 +77,14 @@ def load_png(data):
     return Image.open(io.BytesIO(data)).convert("RGBA")
 
 
-def zip_frames(zf, prefix, dirs, anim):
+def zip_frames(zf, prefix, dirs, anim, limit=None):
     base = prefix + "/" + dirs[anim]
     names = sorted(
         n for n in zf.namelist()
         if n.startswith(base + "/") and n.lower().endswith(".png") and "/" not in n[len(base) + 1:]
     )
+    if limit:
+        names = names[:limit]
     return [load_png(zf.read(n)) for n in names]
 
 
@@ -188,7 +205,8 @@ def main():
             zf = zipfile.ZipFile(os.path.join(DL, cfg["zip"]))
 
             def get_images(anim, zf=zf, cfg=cfg):
-                return zip_frames(zf, cfg["prefix"], cfg["dirs"], anim)
+                lim = cfg.get("limits", {}).get(anim)
+                return zip_frames(zf, cfg["prefix"], cfg["dirs"], anim, lim)
 
             atlas, meta = build_char(name, cfg, get_images)
             src_note = cfg["zip"]

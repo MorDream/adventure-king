@@ -202,7 +202,7 @@
   .stat-box { min-width:7.6em; padding:.55em .9em; border-radius:.7em; background:rgba(12,15,30,.72); border:.08em solid rgba(255,255,255,.14); }
   .stat-box small { display:block; font-size:.64em; color:#9fb0dd; letter-spacing:.1em; }
   .stat-box b { display:block; font-size:1.15em; color:#ffd166; margin-top:.12em; font-variant-numeric:tabular-nums; }
-  #pauseMaps { display:grid; grid-template-columns:1fr 1fr; gap:.6em; margin:.7em 0 1em; }
+  #pauseMaps { display:grid; grid-template-columns:1fr 1fr; gap:.5em; margin:.6em 0 .8em; max-height:15.5em; overflow:auto; padding-right:.2em; }
   .map-btn { pointer-events:auto; cursor:pointer; text-align:left; font-family:inherit; padding:.6em .9em; border-radius:.7em;
     background:linear-gradient(180deg, rgba(44,52,92,.95), rgba(20,24,46,.95)); border:.1em solid rgba(255,255,255,.16); color:#eef1ff; transition:transform .1s, border-color .1s; }
   .map-btn:hover { transform:translateY(-.1em); border-color:#ffd166; }
@@ -266,10 +266,10 @@
     <div class="title-heroes"><canvas id="tvA" width="300" height="300"></canvas><canvas id="tvB" width="300" height="300"></canvas></div>
     <div class="title-kicker">像素远征 · 横版动作 RPG</div>
     <h1 class="game-title">冒险王<em>：像素远征</em></h1>
-    <div class="game-sub">十职业 · 四张地图 · 打怪升级 · 挑战魔王</div>
+    <div class="game-sub">十职业 · 七张地图 · 打怪升级 · 挑战魔王</div>
     <div class="title-badges">
       <span class="badge">⚔ 十大职业 <b>全部可选</b></span>
-      <span class="badge">🗺 四大地图 <b>12+ 怪物与首领</b></span>
+      <span class="badge">🗺 七张地图 <b>28 种怪物与首领</b></span>
       <span class="badge">✦ 等级 · 攻击力 · <b>战斗力</b></span>
       <span class="badge">💾 <b>自动存档</b></span>
     </div>
@@ -330,7 +330,8 @@
         · 打怪获得<b>经验</b>升级，提升生命、攻击力与防御，升级会回满生命。<br>
         · 头顶数字：<b>攻击力</b> 决定每次伤害；<b>战斗力</b> 综合评估你的整体实力，穿装备、升级都会涨。<br>
         · 怪物会掉落金币、经验球、<b>装备</b>（自动装备更强的并分解较弱的）与回血药。<br>
-        · 击倒每张地图的首领后，右侧<b>传送阵</b>开启，通往下一张地图；进度会自动存档。<br>
+        · 击倒每张地图的首领后，右侧<b>传送阵</b>开启，通往下一张地图；七张地图依次为青草平原 → 幽暗森林 → 腐朽矿洞 → 魔王城堡 → 熔岩裂谷 → 冰封雪原 → 剧毒沼泽，进度会自动存档。<br>
+        · 部分小怪会<b>驻守在悬浮平台上</b>（多为远程怪），可以跳上去击杀，或在地面用远程手段清理。<br>
         · 倒下后可在当前地图入口满血复活，不会丢失等级与装备。
       </div>
       <div class="close-row"><button class="btn" id="btnHelpClose">知道了</button></div>
@@ -344,15 +345,15 @@
       <div class="credits">
         <h3>角色与怪物美术（Segel 与 CraftPix.net 的 Q 版系列，均来自 OpenGameArt）</h3>
         <ul>
-          <li>见习骑士（2D Knight Chibi）· 哥布林（2D Goblin Chibi，含首领 / 暗林 / 亲卫换色）· 山贼（2D Enemy Guy Character，含头目换色）<span class="lic">CC-BY 3.0 / OGA-BY 3.0</span> — 作者 Segel</li>
-          <li>史莱姆（Adventurer and Slime game Sprites）<span class="lic">CC0</span> — 作者 Segel</li>
-          <li>秘术师 / 堕落天使王（Fallen Angel Chibi Sprites）· 幽冥术士 / 亡灵领主 / 堕落祭司（Reaper Man Chibi Sprites）· 兽人战士 / 食人魔（Orc, Ogre and Goblin Chibi Sprites）<span class="lic">OGA-BY 3.0</span> — 作者 CraftPix.net 2D Game Assets</li>
+          <li>见习骑士（2D Knight Chibi，含黑曜石骑士换色）· 哥布林（2D Goblin Chibi，含首领 / 暗林 / 亲卫 / 霜冻 / 沼泽换色）· 山贼（2D Enemy Guy Character，含头目换色）· 蝙蝠（2D Monster Bat Enemy，含烈焰蝠换色）<span class="lic">CC-BY 3.0 / OGA-BY 3.0</span> — 作者 Segel</li>
+          <li>史莱姆（Adventurer and Slime game Sprites，含熔岩 / 寒冰 / 剧毒换色）· 冰原狼（Wolf Game Character，染冰蓝）· 蘑菇怪（Little Monster Mushroom，含毒菇妖 / 毒菇王换色）<span class="lic">CC0</span> — 作者 Segel</li>
+          <li>秘术师 / 堕落天使王（Fallen Angel Chibi Sprites，含炎术士 / 霜之女王换色）· 幽冥术士 / 亡灵领主 / 堕落祭司（Reaper Man Chibi Sprites，含冰霜术士 / 腐毒祭司换色）· 兽人战士 / 食人魔（Orc, Ogre and Goblin Chibi Sprites，含熔岩巨兽换色）<span class="lic">OGA-BY 3.0</span> — 作者 CraftPix.net 2D Game Assets</li>
           <li>来源：<a href="https://opengameart.org/users/segel" target="_blank" rel="noopener">opengameart.org/users/segel</a> · <a href="https://opengameart.org/users/craftpixnet" target="_blank" rel="noopener">opengameart.org/users/craftpixnet</a>（各素材页链接见项目 README）</li>
           <li>许可说明：以上素材均可用于商业 / 非商业项目，需署名原作者（CC0 除外），并注明是否修改；本项目已在游戏内与本名单中署名，仅对素材做了缩放、换色与拼图处理。</li>
         </ul>
         <h3>场景与界面</h3>
         <ul>
-          <li>四张地图的背景、地形、粒子、技能特效与 UI 均以代码实时绘制，无额外外部素材。</li>
+          <li>七张地图（含熔岩裂谷、冰封雪原、剧毒沼泽）的背景、地形、粒子、技能特效与 UI 均以代码实时绘制，无额外外部素材。</li>
           <li>音效为 Web Audio API 实时合成。</li>
         </ul>
         <h3>技术</h3>
@@ -398,7 +399,7 @@
   <!-- ================= VICTORY ================= -->
   <div id="ovVictory" class="screen dark hidden">
     <div class="ov-title victory-title">远征成功！</div>
-    <div class="ov-sub" id="victorySub">你击败了堕落天使王，为王国的黎明带来了希望。</div>
+    <div class="ov-sub" id="victorySub">你击败了毒菇王，净化了瘴气弥漫的剧毒沼泽，七张地图的远征圆满结束。</div>
     <div class="stat-grid">
       <div class="stat-box"><small>职业</small><b id="vicCls">见习骑士</b></div>
       <div class="stat-box"><small>等级</small><b id="vicLv">Lv.1</b></div>
