@@ -417,8 +417,39 @@ const keys = {};
 let uidSeq = 0;
 
 // ---------- profile & save ----------
+// ---------- skill training (see docs/plan-v2.md §4) ----------
+const SKILL_MAX = 5;
+const SKILL_COSTS = [1, 1, 2, 2, 3];      // skill points needed to reach Lv.1 .. Lv.5
+const TALENT_KEYS = ['atk', 's1', 's2'];
+const TALENT_NAMES = { atk: '战技精通', s1: '奥义精研', s2: '终极专精' };
+function skillLv(p, key) { return clamp(Math.floor((p && p.skills && p.skills[key]) || 0), 0, SKILL_MAX); }
+function nextSkillCost(lv) { return lv >= SKILL_MAX ? 0 : SKILL_COSTS[lv]; }
+function investedPoints(lv) { let s = 0; for (let i = 0; i < lv && i < SKILL_COSTS.length; i++) s += SKILL_COSTS[i]; return s; }
+function totalInvested(p) { return investedPoints(skillLv(p, 'atk')) + investedPoints(skillLv(p, 's1')) + investedPoints(skillLv(p, 's2')); }
+function resetCost(p) { return 200 + 50 * totalInvested(p); }
+function basicAtkMul(p) { return 1 + 0.08 * skillLv(p, 'atk'); }
+function basicAtkInterval(p) { return p.C.atkInterval * (1 - 0.02 * skillLv(p, 'atk')); }
+// scale a copy of a class skill (s1/s2) for talent level lv — base CLASSES data is never mutated
+function scaleSkill(base, lv) {
+  if (!lv) return base;
+  const sk = Object.assign({}, base);
+  if (sk.mult != null) sk.mult = +(base.mult * (1 + 0.10 * lv)).toFixed(4);
+  if (sk.cd != null) sk.cd = Math.max(base.cd * 0.70, +(base.cd * (1 - 0.04 * lv)).toFixed(4));
+  if (sk.radius != null) sk.radius = Math.round(base.radius * (1 + 0.04 * lv));
+  if (sk.count != null) sk.count = base.count + (lv >= 3 ? 1 : 0) + (lv >= 5 ? 1 : 0);
+  if (sk.heal != null) sk.heal = +(base.heal + 0.03 * lv).toFixed(4);
+  if (sk.invuln != null) sk.invuln = +(base.invuln + 0.05 * lv).toFixed(3);
+  if (sk.lifesteal != null) sk.lifesteal = +(base.lifesteal + 0.03 * lv).toFixed(4);
+  if (sk.healFrac != null) sk.healFrac = +(base.healFrac + 0.03 * lv).toFixed(4);
+  if (sk.buffAtk != null) sk.buffAtk = +(base.buffAtk + 0.03 * lv).toFixed(4);
+  if (sk.buffDur != null) sk.buffDur = +(base.buffDur + 0.4 * lv).toFixed(3);
+  if (sk.dur != null) sk.dur = +(base.dur + 0.2 * lv).toFixed(3);
+  return sk;
+}
+function effSkill(p, idx) { return scaleSkill(idx === 0 ? p.C.s1 : p.C.s2, skillLv(p, idx === 0 ? 's1' : 's2')); }
+
 function newProfile(cls) {
-  return { cls: cls, lvl: 1, exp: 0, gold: 0, sp: 0, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
+  return { cls: cls, lvl: 1, exp: 0, gold: 0, sp: 0, skills: { atk: 0, s1: 0, s2: 0 }, spTip: false, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
 }
 function loadSave() {
   try {
@@ -434,6 +465,9 @@ function loadSave() {
     if (typeof p.sp !== 'number') p.sp = 0;
     if (!p.upg || typeof p.upg !== 'object') p.upg = { atk: 0, def: 0, pot: 0 };
     for (const k of ['atk', 'def', 'pot']) p.upg[k] = clamp(Math.floor(+p.upg[k] || 0), 0, 10);
+    if (!p.skills || typeof p.skills !== 'object') p.skills = { atk: 0, s1: 0, s2: 0 };
+    for (const k of TALENT_KEYS) p.skills[k] = clamp(Math.floor(+p.skills[k] || 0), 0, SKILL_MAX);
+    if (typeof p.spTip !== 'boolean') p.spTip = false;
     return p;
   } catch (e) { return null; }
 }
@@ -444,6 +478,7 @@ function saveProfile() {
     profile.lvl = player.lvl; profile.exp = player.exp || 0; profile.gold = player.gold || 0; profile.sp = player.sp || 0;
     profile.equip = { weapon: player.equip.weapon || null, armor: player.equip.armor || null };
     profile.upg = { atk: (player.upg && player.upg.atk) || 0, def: (player.upg && player.upg.def) || 0, pot: (player.upg && player.upg.pot) || 0 };
+    profile.skills = { atk: (player.skills && player.skills.atk) || 0, s1: (player.skills && player.skills.s1) || 0, s2: (player.skills && player.skills.s2) || 0 };
     profile.hp = Math.round(player.hp);
   }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) { /* storage may be unavailable */ }
@@ -483,6 +518,7 @@ function makePlayer(cls, prof) {
     lvl: prof.lvl || 1, exp: prof.exp || 0, gold: prof.gold || 0, sp: prof.sp || 0,
     equip: { weapon: prof.equip && prof.equip.weapon ? prof.equip.weapon : null, armor: prof.equip && prof.equip.armor ? prof.equip.armor : null },
     upg: { atk: (prof.upg && prof.upg.atk) || 0, def: (prof.upg && prof.upg.def) || 0, pot: (prof.upg && prof.upg.pot) || 0 },
+    skills: { atk: clamp((prof.skills && prof.skills.atk) || 0, 0, SKILL_MAX), s1: clamp((prof.skills && prof.skills.s1) || 0, 0, SKILL_MAX), s2: clamp((prof.skills && prof.skills.s2) || 0, 0, SKILL_MAX) },
     hp: 1, maxHp: 1, atk: 1, def: 1, crit: 0, power: 0,
     state: 'idle', stateT: 0, animT: 0, castKind: '', castHit: false, castDur: 0,
     atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0,
@@ -816,6 +852,12 @@ function spawnDrops(m) {
       world.pickups.push({ kind: 'equip', item: item, x: cx + rand(-20, 20), y: cy, vx: rand(-3, 3), vy: rand(-8, -4.5), life: 30, t: 0 });
     }
   }
+  // skill-point crystals: normal 8%, elite 35%, boss always 3
+  const spChance = m.boss ? 1 : m.elite ? 0.35 : 0.08;
+  if (Math.random() < spChance) {
+    const spN = m.boss ? 3 : 1;
+    for (let i = 0; i < spN; i++) world.pickups.push({ kind: 'sp', x: cx + rand(-22, 22), y: cy, vx: rand(-3.2, 3.2), vy: rand(-8, -4), val: 1, life: 30, t: 0 });
+  }
 }
 
 function collectPickup(pk) {
@@ -833,6 +875,7 @@ function collectPickup(pk) {
     SFX.coin(); SFX.pickup();
     floatText(pk.x, pk.y - 20, '+' + n + ' 技能点', '#d6a6ff', 18);
     ring(p.x, p.y - 44, 70, '#b07bff', 0.45, { width: 4 });
+    if (profile && !profile.spTip) { profile.spTip = true; toast('💠 获得技能点！脱战后按 B 打开商店 → 技能特训', 'gold'); }
   } else if (pk.kind === 'gold') {
     p.gold += pk.val;
     SFX.coin();
@@ -1178,7 +1221,7 @@ function fireBasicShot() {
   let ang = 0;
   if (tx != null) ang = clamp(Math.atan2(ty - sy, Math.max(40, Math.abs(tx - sx))), -0.62, 0.62);
   const speed = sh.speed;
-  world.shots.push({ owner: 'player', kind: 'fire', x: sx, y: sy, vx: Math.cos(ang) * speed * p.face, vy: Math.sin(ang) * speed, r: sh.r, life: sh.life, mult: sh.mult, color: sh.color, t: 0, trailT: 0 });
+  world.shots.push({ owner: 'player', kind: 'fire', x: sx, y: sy, vx: Math.cos(ang) * speed * p.face, vy: Math.sin(ang) * speed, r: sh.r, life: sh.life, mult: sh.mult * basicAtkMul(p), color: sh.color, t: 0, trailT: 0 });
   sparkle(sx, sy, sh.color, 4);
   SFX.fire();
 }
@@ -1286,7 +1329,7 @@ function tryAttack() {
   const p = player; if (!p || p.dead) return;
   const C = p.C;
   if (p.atkCd > 0 || p.state === 'hurt' || p.state === 'dead' || p.dashT > 0 || p.castKind) return;
-  p.state = 'attack'; p.stateT = 0; p.atkCd = C.atkInterval; p.attackHitDone = false; p.attackSerial++; p.animT = 0;
+  p.state = 'attack'; p.stateT = 0; p.atkCd = basicAtkInterval(p); p.attackHitDone = false; p.attackSerial++; p.animT = 0;
   SFX.swing();
   if (C.melee) {
     // slight forward lunge helps melee connect
@@ -1305,7 +1348,7 @@ function basicAttackHit() {
       const dx = (m.x - p.x) * p.face;
       const my = m.y - m.h * 0.55;
       if (dx > -26 - m.w * 0.4 && dx < reach + m.w * 0.5 && Math.abs(my - (p.y - 48)) < 80 + m.h * 0.2) {
-        playerHitEnemy(m, 1.0, {});
+        playerHitEnemy(m, basicAtkMul(p), {});
         hits++;
       }
     }
@@ -1319,7 +1362,7 @@ function useSkill(idx) {
   const C = p.C;
   if (p.state === 'hurt' || p.state === 'dead' || p.castKind || p.dashT > 0) { SFX.no(); return; }
   if (p.skillCd[idx] > 0) { SFX.no(); return; }
-  const sk = idx === 0 ? C.s1 : C.s2, kind = sk.kind, col = sk.color || '#ffd166';
+  const sk = effSkill(p, idx), kind = sk.kind, col = sk.color || '#ffd166';
   if (kind === 'heal' && p.hp >= p.maxHp && !sk.buffAtk) { floatText(p.x, p.y - 118, '生命已满', '#b6f5bd', 15); SFX.no(); return; }
   p.skillCd[idx] = sk.cd;
   p.castSk = sk; p.castIdx = idx;
@@ -1518,7 +1561,7 @@ function updatePlayer(dt, f) {
         if (m.hitBy.indexOf(p.chargeSerial) >= 0) continue;
         if (Math.abs(m.x - p.x) < m.w * 0.5 + 28 && Math.abs((m.y - m.h * 0.5) - (p.y - 44)) < m.h * 0.5 + 42) {
           m.hitBy.push(p.chargeSerial);
-          playerHitEnemy(m, C.s2.mult, {});
+          playerHitEnemy(m, (p.castSk && p.castSk.mult) || C.s2.mult, {});
           sparkle(p.x, p.y - 44, '#ffe08a', 10);
           shakeAdd(3);
         }
@@ -2946,7 +2989,8 @@ function syncHUD(dt) {
   }
   // skill cooldown overlays
   const potCdMax = 12 - 0.4 * ((p.upg && p.upg.pot) || 0);
-  const rem = [p.atkCd / C.atkInterval, p.skillCd[0] / C.s1.cd, p.skillCd[1] / C.s2.cd, p.dashCd / 1.5, p.potionCd / potCdMax];
+  const effS1 = effSkill(p, 0), effS2 = effSkill(p, 1);
+  const rem = [p.atkCd / basicAtkInterval(p), p.skillCd[0] / effS1.cd, p.skillCd[1] / effS2.cd, p.dashCd / 1.5, p.potionCd / potCdMax];
   const left = [p.atkCd, p.skillCd[0], p.skillCd[1], p.dashCd, p.potionCd];
   const ids = ['sk_atk', 'sk_s1', 'sk_s2', 'sk_dash', 'sk_potion'];
   for (let i = 0; i < 5; i++) {
@@ -3200,9 +3244,82 @@ function shopGearHTML() {
   });
   return html;
 }
+function skillStatShort(sk) {
+  const parts = [];
+  if (sk.count != null) parts.push('弹幕 ' + sk.count + ' 发');
+  if (sk.mult != null) parts.push((sk.count != null ? '每发 ' : (sk.kind === 'field' ? '每跳 ' : '伤害 ')) + '×' + (+sk.mult).toFixed(2));
+  if (sk.heal != null) parts.push('治疗 ' + Math.round(sk.heal * 100) + '%');
+  if (sk.buffAtk != null) parts.push('增攻 +' + Math.round(sk.buffAtk * 100) + '%');
+  if (sk.invuln != null) parts.push('无敌 ' + (+sk.invuln).toFixed(2) + 's');
+  if (sk.lifesteal != null) parts.push('吸血 ' + Math.round(sk.lifesteal * 100) + '%');
+  if (sk.healFrac != null) parts.push('吸取 ' + Math.round(sk.healFrac * 100) + '%');
+  if (sk.radius != null) parts.push('范围 ' + sk.radius);
+  if (sk.dur != null) parts.push('持续 ' + (+sk.dur).toFixed(1) + 's');
+  if (sk.buffDur != null) parts.push('增益 ' + (+sk.buffDur).toFixed(1) + 's');
+  if (sk.cd != null) parts.push('冷却 ' + (+sk.cd).toFixed(2) + 's');
+  return parts.join(' · ');
+}
+function talentPreview(p, key, lv) {
+  if (key === 'atk') return '普攻伤害 +' + (8 * lv) + '% · 攻击间隔 -' + (2 * lv) + '%';
+  return skillStatShort(scaleSkill(key === 's1' ? p.C.s1 : p.C.s2, lv));
+}
 function shopSkillHTML() {
-  // replaced by the skill-training tab in step 5
-  return '<div class="shop-empty">💠 <b>技能特训</b> 即将开放：<br>击杀怪物有概率掉落技能点结晶，之后可在此为三条天赋加点。</div>';
+  const p = player, C = p.C;
+  const sp = p.sp || 0;
+  const rows = [
+    { key: 'atk', icon: C.atkIcon || '⚔', title: '战技精通', sub: '普攻 J · 每级 伤害 +8%、攻击间隔 -2%' },
+    { key: 's1', icon: C.s1.icon || '✹', title: '奥义精研', sub: '技能 K「' + C.s1.name + '」· 伤害/冷却/范围' },
+    { key: 's2', icon: C.s2.icon || '✦', title: '终极专精', sub: '技能 L「' + C.s2.name + '」· 伤害/冷却/范围' },
+  ];
+  let html = '<div class="tal-head">💠 可用技能点 <b>' + sp + '</b><span>每条天赋 5 级（升级消耗 1 / 1 / 2 / 2 / 3 点）· 三条点满共需 27 点</span></div>';
+  html += '<div class="shop-sec-title">' + C.name + ' · 天赋特训（立即生效 · 自动存档）</div>';
+  rows.forEach((r, i) => {
+    const lv = skillLv(p, r.key);
+    const maxed = lv >= SKILL_MAX;
+    const cost = nextSkillCost(lv);
+    const poor = !maxed && sp < cost;
+    let pips = '';
+    for (let k = 0; k < SKILL_MAX; k++) pips += '<i class="' + (k < lv ? 'on' : '') + '"></i>';
+    html += '<div class="upg-row tal-row" data-talent="' + r.key + '"><div class="upg-ic">' + r.icon + '</div>' +
+      '<div class="upg-info"><b>' + r.title + '<span class="lvtag">Lv.' + lv + ' / ' + SKILL_MAX + '</span><span class="tal-sub">' + r.sub + '</span></b>' +
+      '<small class="tal-cur">当前：' + talentPreview(p, r.key, lv) + '</small>' +
+      (maxed ? '' : '<small class="tal-next">下一级：' + talentPreview(p, r.key, lv + 1) + '</small>') +
+      '<div class="pips">' + pips + '</div></div>' +
+      '<button class="btn' + (maxed || poor ? ' disabled' : '') + '" data-act="train" data-key="' + r.key + '">' + (maxed ? '已满级' : '升级 ' + cost + ' 点 [' + (i + 1) + ']') + '</button></div>';
+  });
+  const spent = totalInvested(p), rcost = resetCost(p);
+  const rDis = spent === 0 || p.gold < rcost;
+  html += '<div class="shop-refresh tal-reset"><button class="btn ghost small' + (rDis ? ' disabled' : '') + '" data-act="reset">♻ 重置本职业天赋' + (spent > 0 ? '（' + rcost + ' 金 · 返还 ' + spent + ' 点）' : '') + '</button><span>' +
+    (spent > 0 ? '金币洗点：三条天赋清零，并全额返还已投入的 ' + spent + ' 点技能点' : '还没有投入技能点：击杀怪物有概率掉落技能点结晶（精英 35%、首领必掉 3 枚）') + '</span></div>';
+  return html;
+}
+function trainTalent(key) {
+  if (state !== 'shop' || !player) return;
+  if (key !== 'atk' && key !== 's1' && key !== 's2') return;
+  const p = player;
+  if (!p.skills) p.skills = { atk: 0, s1: 0, s2: 0 };
+  const lv = skillLv(p, key), nm = TALENT_NAMES[key];
+  if (lv >= SKILL_MAX) { SFX.no(); shopMsg(nm + ' 已达上限 Lv.' + SKILL_MAX, 'err'); return; }
+  const cost = nextSkillCost(lv);
+  if ((p.sp || 0) < cost) { SFX.no(); shopMsg('技能点不足：升级 ' + nm + ' 需要 ' + cost + ' 点，当前 ' + (p.sp || 0) + ' 点', 'err'); renderShop(); return; }
+  p.sp -= cost; p.skills[key] = lv + 1;
+  saveProfile(); renderShop();
+  shopMsg(nm + ' 升至 Lv.' + (lv + 1) + ' / ' + SKILL_MAX + '！' + talentPreview(p, key, lv + 1), 'gold');
+  SFX.equip();
+}
+function resetTalents() {
+  if (state !== 'shop' || !player) return;
+  const p = player;
+  const spent = totalInvested(p);
+  if (spent <= 0) { SFX.no(); shopMsg('还没有投入任何技能点，无需洗点', 'err'); return; }
+  const cost = resetCost(p);
+  if (p.gold < cost) { SFX.no(); shopMsg('金币不足：洗点需要 ' + cost + ' 金，当前 ' + p.gold + ' 金', 'err'); renderShop(); return; }
+  p.gold -= cost;
+  p.skills = { atk: 0, s1: 0, s2: 0 };
+  p.sp = (p.sp || 0) + spent;
+  saveProfile(); renderShop();
+  shopMsg('天赋已重置：返还 ' + spent + ' 点技能点（花费 ' + cost + ' 金）', 'gold');
+  SFX.coin();
 }
 function renderShop() {
   if (!player || !profile) return;
@@ -3213,7 +3330,7 @@ function renderShop() {
   $('shopTabSkill').classList.toggle('sel', shopTab === 'skill');
   $('shopBody').innerHTML = shopTab === 'gear' ? shopGearHTML() : shopSkillHTML();
   const keysEl = document.querySelector('.shop-keys');
-  if (keysEl) keysEl.textContent = shopTab === 'gear' ? 'Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回' : 'Tab/Q/E 切换页签 · 1-3 升级天赋 · B/Esc 返回';
+  if (keysEl) keysEl.textContent = shopTab === 'gear' ? 'Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回' : 'Tab/Q/E 切换页签 · 1-3 升级天赋 · 点击「重置」洗点 · B/Esc 返回';
 }
 function buyShopItem(i) {
   const s = shopStock && shopStock[i];
@@ -3269,6 +3386,8 @@ function shopHotkey(n) {
   if (shopTab === 'gear') {
     if (shopStock && n < shopStock.length) buyShopItem(n);
     else if (n >= 3 && n < 6) buyUpgrade(UPGRADES[n - 3].key);
+  } else if (n >= 0 && n < TALENT_KEYS.length) {
+    trainTalent(TALENT_KEYS[n]);
   }
 }
 function switchShopTab() {
@@ -3382,6 +3501,8 @@ function bindUI() {
     if (act === 'item') buyShopItem(+el.getAttribute('data-idx'));
     else if (act === 'upg') buyUpgrade(el.getAttribute('data-key'));
     else if (act === 'reroll') rerollShopStock(true);
+    else if (act === 'train') trainTalent(el.getAttribute('data-key'));
+    else if (act === 'reset') resetTalents();
   });
   $('btnPauseTitle').onclick = () => { SFX.click(); saveProfile(); showTitle(); };
   $('btnRevive').onclick = () => revive();
@@ -3483,6 +3604,20 @@ window.__AK__ = {
     };
   },
   setGold(n) { if (player) { player.gold = Math.max(0, n | 0); if (profile) profile.gold = player.gold; } },
+  addSp(n) { if (player) { player.sp = Math.max(0, (player.sp || 0) + (n | 0)); if (profile) profile.sp = player.sp; } },
+  dropSp(n) { if (world && player) { for (let i = 0; i < (n || 1); i++) world.pickups.push({ kind: 'sp', x: player.x + 44 + i * 16, y: GROUND_Y - 46, vx: 0, vy: 0, val: 1, life: 30, t: 0 }); } },
+  lootCounts() { const c = { exp: 0, gold: 0, heal: 0, equip: 0, sp: 0 }; if (world) for (const pk of world.pickups) { if (c[pk.kind] != null) c[pk.kind]++; } return c; },
+  skillInfo() {
+    if (!player) return null;
+    const p = player;
+    const brief = (sk) => ({ name: sk.name, kind: sk.kind, cd: sk.cd == null ? null : +(+sk.cd).toFixed(3), mult: sk.mult == null ? null : +(+sk.mult).toFixed(3), radius: sk.radius == null ? null : sk.radius, count: sk.count == null ? null : sk.count,
+      heal: sk.heal == null ? null : +(+sk.heal).toFixed(3), invuln: sk.invuln == null ? null : +(+sk.invuln).toFixed(3), lifesteal: sk.lifesteal == null ? null : +(+sk.lifesteal).toFixed(3), healFrac: sk.healFrac == null ? null : +(+sk.healFrac).toFixed(3),
+      buffAtk: sk.buffAtk == null ? null : +(+sk.buffAtk).toFixed(3), buffDur: sk.buffDur == null ? null : +(+sk.buffDur).toFixed(2), dur: sk.dur == null ? null : +(+sk.dur).toFixed(2), tick: sk.tick == null ? null : +(+sk.tick).toFixed(3) });
+    const inv = totalInvested(p);
+    return { cls: p.cls, sp: p.sp || 0, skills: { atk: skillLv(p, 'atk'), s1: skillLv(p, 's1'), s2: skillLv(p, 's2') }, atkMul: +basicAtkMul(p).toFixed(3), atkInterval: +basicAtkInterval(p).toFixed(3),
+      atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(3), +(+p.skillCd[1]).toFixed(3)], buffT: +(p.buffT || 0).toFixed(2), buffAtk: +(p.buffAtk || 0).toFixed(3),
+      s1: brief(effSkill(p, 0)), s2: brief(effSkill(p, 1)), spent: inv, resetCost: resetCost(p), resetRefund: inv, charges: [0, 1].map((i) => nextSkillCost(skillLv(p, i === 0 ? 's1' : 's2'))), atkCost: nextSkillCost(skillLv(p, 'atk')) };
+  },
   mobList() { return world ? world.mobs.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive })) : []; },
   slotList() { return world ? world.slots.map((s) => ({ x: Math.round(s.x), t: s.type, plat: !!s.plat, mob: !!(s.mob && !s.mob.dead), rt: +s.respawnT.toFixed(2), outT: +s.outT.toFixed(2), inView: slotInView(s) })) : []; },
   dbg() {
