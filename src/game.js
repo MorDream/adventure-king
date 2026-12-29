@@ -155,26 +155,136 @@ function loadAssets() {
 }
 
 // ---------- data tables ----------
+/*
+ * Playable classes. Every atlas character is playable (10 total).
+ *  melee  : true  -> basic attack is a frontal arc hit (hitRange px); false -> fires C.shot projectiles
+ *  s1 / s2: skill definitions, dispatched by `kind`:
+ *           whirl | nova  : radial burst around the player (mult, radius, optional lifesteal)
+ *           charge        : invulnerable dash that damages everything it passes through (mult)
+ *           heal          : instant heal (heal = fraction of maxHp) + optional invuln seconds + optional buff
+ *           fan           : count projectiles spread over +-spread radians (mult each, speed, r, life, color)
+ *           field         : lingering ground zone at front (radius, dur, tick, mult, color) dealing damage ticks
+ *           drain         : radial burst that heals healFrac of the damage dealt
+ *  weapons: names for the 4 item tiers (rolled on drops)
+ *  select meta: brief / role / tags / desc / pick (shown on the class-select screen)
+ */
 const CLASSES = {
   warrior: {
-    id: 'warrior', name: '见习骑士', clsName: '战士', sprite: 'knight', hudH: 66,
+    id: 'warrior', name: '见习骑士', clsName: '战士', brief: '近战 · 攻守均衡', sprite: 'knight', hudH: 66, spriteH: 104,
     hp: 150, atk: 15, def: 7, crit: 0.05, speed: 4.35, atkInterval: 0.50, atkAnim: 0.50, atkHit: 0.11,
     hpGrow: 19, atkGrow: 2.5, defGrow: 1.0, critGrow: 0.002,
-    hitRange: 100, melee: true, spriteH: 104,
-    s1: { name: '旋风斩', cd: 4.5, mult: 1.55, radius: 124, icon: '✹', desc: '四周范围斩击' },
-    s2: { name: '英勇冲锋', cd: 6.0, mult: 1.9, icon: '➤', desc: '突进撞击，期间无敌' },
-    atkIcon: '⚔',
+    hitRange: 100, melee: true, atkIcon: '⚔', accent: '#ffd166', slashColor: 'rgba(255,250,225,0.95)',
+    s1: { kind: 'whirl', name: '旋风斩', cd: 4.5, mult: 1.55, radius: 124, color: '#ffd166', icon: '✹', desc: '四周范围斩击，冷却 4.5 秒' },
+    s2: { kind: 'charge', name: '英勇冲锋', cd: 6.0, mult: 1.9, color: '#ffd166', icon: '➤', desc: '突进撞击并短暂无敌，冷却 6 秒' },
+    pick: '推荐新手', role: '近战 · 高生命 · 高防御', tags: ['近战爆发', '旋风斩', '冲锋突进'],
+    desc: '手持长剑与盾牌的王国新兵。身板硬朗、容错高，贴近敌人打出一套连斩，冲到脸上也不怕。',
+    weapons: ['铁剑', '精钢长剑', '秘银战刃', '龙牙巨剑'],
   },
   mage: {
-    id: 'mage', name: '秘术师', clsName: '法师', sprite: 'angel2', hudH: 64,
+    id: 'mage', name: '秘术师', clsName: '法师', brief: '远程 · 范围爆发', sprite: 'angel2', hudH: 64, spriteH: 100,
     hp: 100, atk: 19, def: 3, crit: 0.08, speed: 4.5, atkInterval: 0.60, atkAnim: 0.60, atkHit: 0.16,
     hpGrow: 11, atkGrow: 3.2, defGrow: 0.5, critGrow: 0.003,
-    hitRange: 0, melee: false, spriteH: 100,
-    s1: { name: '烈焰新星', cd: 5.0, mult: 2.0, radius: 154, icon: '✹', desc: '以自身为中心引爆烈焰' },
-    s2: { name: '治愈之泉', cd: 11.0, heal: 0.35, icon: '♥', desc: '立即回复 35% 生命' },
-    atkIcon: '✦',
+    hitRange: 0, melee: false, atkIcon: '✦', accent: '#8fe3ff', slashColor: 'rgba(190,235,255,0.95)',
+    shot: { color: '#8fe3ff', speed: 11.8, mult: 1.0, r: 14, life: 0.95 },
+    s1: { kind: 'nova', name: '烈焰新星', cd: 5.0, mult: 2.0, radius: 154, color: '#ffb86c', icon: '✹', desc: '以自身为中心引爆烈焰，冷却 5 秒' },
+    s2: { kind: 'heal', name: '治愈之泉', cd: 11.0, heal: 0.35, color: '#7ee787', icon: '♥', desc: '立即回复 35% 生命，冷却 11 秒' },
+    pick: '进阶操作', role: '远程 · 高攻击 · 范围爆发', tags: ['远程消耗', '烈焰新星', '治愈之泉'],
+    desc: '身披兜帽的神秘施法者。生命偏低但攻击成长最高，隔着安全距离倾泻法球，被围住时用新星清场并自我治疗。',
+    weapons: ['橡木法杖', '水晶法杖', '秘银魔杖', '星辰法杖'],
+  },
+  ranger: {
+    id: 'ranger', name: '暗影游侠', clsName: '猎人', brief: '远程 · 高暴击 · 高机动', sprite: 'bandit', hudH: 64, spriteH: 102,
+    hp: 100, atk: 20, def: 3, crit: 0.16, speed: 5.1, atkInterval: 0.38, atkAnim: 0.38, atkHit: 0.10,
+    hpGrow: 12, atkGrow: 3.0, defGrow: 0.5, critGrow: 0.004,
+    hitRange: 0, melee: false, atkIcon: '➶', accent: '#ffd166', slashColor: 'rgba(255,225,150,0.95)',
+    shot: { color: '#ffd166', speed: 13.2, mult: 0.9, r: 11, life: 0.8 },
+    s1: { kind: 'fan', name: '千刃风暴', cd: 4.5, count: 5, spread: 0.52, mult: 0.85, speed: 12.5, r: 11, life: 0.72, color: '#ffd166', icon: '✹', desc: '扇形掷出 5 把飞刃，每把 85% 伤害' },
+    s2: { kind: 'charge', name: '影袭', cd: 5.0, mult: 1.7, color: '#ffd166', icon: '➤', desc: '瞬步突进斩击并短暂无敌，冷却 5 秒' },
+    pick: '高暴击', role: '远程 · 高暴击 · 高机动', tags: ['飞刃连射', '千刃风暴', '影袭'],
+    desc: '来去如风的赏金猎人。出手快、移速高、天生高暴击，用飞刀风筝敌人，被贴身时用影袭穿过敌阵。',
+    weapons: ['猎人短刃', '精钢飞刀', '秘银箭刃', '逐风神弩'],
+  },
+  necro: {
+    id: 'necro', name: '死灵术士', clsName: '术士', brief: '远程 · 持续伤害 · 吸血', sprite: 'reaper2', hudH: 64, spriteH: 100,
+    hp: 105, atk: 19, def: 4, crit: 0.07, speed: 4.3, atkInterval: 0.62, atkAnim: 0.62, atkHit: 0.17,
+    hpGrow: 12, atkGrow: 3.3, defGrow: 0.6, critGrow: 0.003,
+    hitRange: 0, melee: false, atkIcon: '✴', accent: '#8dff9e', slashColor: 'rgba(170,255,180,0.95)',
+    shot: { color: '#8dff9e', speed: 10.6, mult: 1.0, r: 14, life: 1.0 },
+    s1: { kind: 'field', name: '腐蚀领域', cd: 7.5, radius: 132, dur: 4.2, tick: 0.42, mult: 0.42, color: '#8dff9e', icon: '❂', desc: '在前方布下腐蚀领域，持续 4 秒伤害敌人' },
+    s2: { kind: 'drain', name: '灵魂汲取', cd: 8.0, radius: 156, mult: 1.55, healFrac: 0.35, color: '#8dff9e', icon: '♥', desc: '吸取周围敌人的生命，回复伤害的 35%' },
+    pick: '持续伤害', role: '远程 · 持续伤害 · 吸血', tags: ['腐蚀领域', '灵魂汲取', '高攻成长'],
+    desc: '游走于矿洞深处的亡灵学者。腐蚀领域封路、幽冥弹点杀，被围住时以灵魂汲取边打边回血。',
+    weapons: ['枯骨法杖', '幽冥骨杖', '噬魂权杖', '冥河之杖'],
+  },
+  berserker: {
+    id: 'berserker', name: '狂战士', clsName: '蛮族', brief: '近战 · 高生命 · 吸血', sprite: 'orc', hudH: 66, spriteH: 104,
+    hp: 170, atk: 18, def: 6, crit: 0.07, speed: 4.3, atkInterval: 0.52, atkAnim: 0.52, atkHit: 0.12,
+    hpGrow: 21, atkGrow: 2.8, defGrow: 0.8, critGrow: 0.002,
+    hitRange: 104, melee: true, atkIcon: '⚔', accent: '#ff8a5c', slashColor: 'rgba(255,170,130,0.95)',
+    s1: { kind: 'whirl', name: '嗜血旋风', cd: 6.0, mult: 1.65, radius: 132, lifesteal: 0.22, color: '#ff8a5c', icon: '✹', desc: '旋转劈砍，回复造成伤害的 22%' },
+    s2: { kind: 'heal', name: '战争咆哮', cd: 12.0, heal: 0.2, buffAtk: 0.35, buffSpd: 0.2, buffDur: 6.0, color: '#ff8a5c', icon: '❖', desc: '回复 20% 生命，6 秒内攻击 +35%、移速 +20%' },
+    pick: '越战越勇', role: '近战 · 高生命 · 吸血狂暴', tags: ['嗜血旋风', '战争咆哮', '高生命成长'],
+    desc: '来自矿洞的兽人战士。血越打越多，咆哮之后攻击与移速暴涨，适合喜欢正面硬刚、以战养战的玩家。',
+    weapons: ['粗铁战斧', '双刃战斧', '狂怒巨斧', '血吼战斧'],
+  },
+  guardian: {
+    id: 'guardian', name: '重装守卫', clsName: '盾卫', brief: '近战 · 最高防御 · 稳', sprite: 'ogre', hudH: 72, spriteH: 122,
+    hp: 195, atk: 15, def: 12, crit: 0.03, speed: 3.9, atkInterval: 0.68, atkAnim: 0.68, atkHit: 0.16,
+    hpGrow: 24, atkGrow: 2.2, defGrow: 1.5, critGrow: 0.0015,
+    hitRange: 112, melee: true, atkIcon: '⚔', accent: '#d8a36a', slashColor: 'rgba(240,215,180,0.95)',
+    s1: { kind: 'nova', name: '大地震击', cd: 6.5, mult: 1.35, radius: 158, color: '#d8a36a', icon: '✹', desc: '重砸地面，震伤周围所有敌人' },
+    s2: { kind: 'heal', name: '钢铁壁垒', cd: 12.0, heal: 0.22, invuln: 1.6, color: '#9fd8ff', icon: '♥', desc: '回复 22% 生命并无敌 1.6 秒' },
+    pick: '最稳前排', role: '近战 · 最高防御 · 控场', tags: ['大地震击', '钢铁壁垒', '超高生命'],
+    desc: '身披厚重石甲的食人魔守卫。攻击与移速偏低，但生命和防御冠绝全场，是最不容易倒下的选择。',
+    weapons: ['橡木巨锤', '铁铸战锤', '山岳重锤', '泰坦震锤'],
+  },
+  slime: {
+    id: 'slime', name: '果冻勇士', clsName: '异种', brief: '近战/中程 · 弹性', sprite: 'slime', hudH: 44, spriteH: 64,
+    hp: 135, atk: 16, def: 5, crit: 0.05, speed: 4.7, atkInterval: 0.46, atkAnim: 0.46, atkHit: 0.11,
+    hpGrow: 16, atkGrow: 2.5, defGrow: 0.8, critGrow: 0.002,
+    hitRange: 88, melee: true, atkIcon: '●', accent: '#8be36b', slashColor: 'rgba(190,255,160,0.95)',
+    s1: { kind: 'fan', name: '黏液飞溅', cd: 4.0, count: 4, spread: 0.46, mult: 0.8, speed: 10.5, r: 13, life: 0.62, color: '#8be36b', icon: '✹', desc: '向前方喷出 4 团黏液，每团 80% 伤害' },
+    s2: { kind: 'heal', name: '咕噜再生', cd: 10.0, heal: 0.35, invuln: 1.0, color: '#8be36b', icon: '♥', desc: '回复 35% 生命并无敌 1 秒' },
+    pick: '趣味向', role: '近战 / 中程 · 均衡 · 弹性', tags: ['黏液飞溅', '咕噜再生', '远近皆可'],
+    desc: '一只立志成为勇者的史莱姆。普攻近身弹撞，黏液飞溅可中距离清怪，残血时咕噜一声原地回满。',
+    weapons: ['软泥拳套', '凝胶战锤', '黏黏重锤', '万象果冻'],
+  },
+  goblin: {
+    id: 'goblin', name: '哥布林盗贼', clsName: '斥候', brief: '近战 · 极速 · 超高暴击', sprite: 'goblin', hudH: 56, spriteH: 96,
+    hp: 95, atk: 15, def: 3, crit: 0.20, speed: 5.4, atkInterval: 0.34, atkAnim: 0.34, atkHit: 0.09,
+    hpGrow: 11, atkGrow: 2.4, defGrow: 0.5, critGrow: 0.005,
+    hitRange: 86, melee: true, atkIcon: '⚔', accent: '#b48cff', slashColor: 'rgba(215,190,255,0.95)',
+    s1: { kind: 'field', name: '毒雾弹', cd: 6.0, radius: 120, dur: 3.2, tick: 0.38, mult: 0.38, color: '#b48cff', icon: '❂', desc: '在前方留下毒雾，持续伤害并封路' },
+    s2: { kind: 'charge', name: '暗影步', cd: 5.0, mult: 2.0, color: '#b48cff', icon: '➤', desc: '急速突进背刺并短暂无敌，冷却 5 秒' },
+    pick: '高风险高回报', role: '近战 · 极速 · 超高暴击', tags: ['毒雾弹', '暗影步', '极速连击'],
+    desc: '弃暗投明的哥布林斥候。身板最脆，但攻速和移速极快、暴击率天生 20%，靠毒雾与暗影步七进七出。',
+    weapons: ['生锈短匕', '淬毒匕首', '暗影双匕', '夜王之牙'],
+  },
+  seraph: {
+    id: 'seraph', name: '炽天使', clsName: '圣职', brief: '远程 · 高攻击 · 庇护', sprite: 'angel3', hudH: 70, spriteH: 126,
+    hp: 112, atk: 20, def: 4.5, crit: 0.08, speed: 4.4, atkInterval: 0.58, atkAnim: 0.58, atkHit: 0.15,
+    hpGrow: 13, atkGrow: 3.3, defGrow: 0.6, critGrow: 0.003,
+    hitRange: 0, melee: false, atkIcon: '✦', accent: '#ffe08a', slashColor: 'rgba(255,240,190,0.95)',
+    shot: { color: '#ffe08a', speed: 11.4, mult: 1.05, r: 15, life: 1.0 },
+    s1: { kind: 'nova', name: '审判光轮', cd: 5.5, mult: 1.9, radius: 158, color: '#ffe08a', icon: '✹', desc: '召唤光轮审判周围敌人，冷却 5.5 秒' },
+    s2: { kind: 'heal', name: '圣光庇护', cd: 11.0, heal: 0.3, invuln: 1.3, color: '#ffe08a', icon: '♥', desc: '回复 30% 生命并无敌 1.3 秒' },
+    pick: '全能远程', role: '远程 · 高攻击 · 圣光庇护', tags: ['审判光轮', '圣光庇护', '攻守兼备'],
+    desc: '堕入凡间的炽天使。拥有法师级的输出与更硬的身板，圣光庇护让她在关键时刻既回血又无敌。',
+    weapons: ['圣光短剑', '炽天使之剑', '圣裁长刃', '天穹圣剑'],
+  },
+  reaper: {
+    id: 'reaper', name: '死神', clsName: '收割者', brief: '近战 · 高攻击 · 收割', sprite: 'reaper3', hudH: 68, spriteH: 110,
+    hp: 125, atk: 23, def: 5, crit: 0.10, speed: 4.4, atkInterval: 0.64, atkAnim: 0.64, atkHit: 0.15,
+    hpGrow: 15, atkGrow: 3.6, defGrow: 0.8, critGrow: 0.003,
+    hitRange: 118, melee: true, atkIcon: '⚔', accent: '#ff6b6b', slashColor: 'rgba(255,150,150,0.95)',
+    s1: { kind: 'drain', name: '灵魂收割', cd: 7.0, radius: 160, mult: 1.75, healFrac: 0.3, color: '#ff6b6b', icon: '✹', desc: '收割四周灵魂，回复造成伤害的 30%' },
+    s2: { kind: 'fan', name: '冥河之矢', cd: 5.5, count: 3, spread: 0.34, mult: 0.95, speed: 12.0, r: 13, life: 0.85, color: '#ff6b6b', icon: '➤', desc: '向前方射出 3 支冥河箭矢，每支 95% 伤害' },
+    pick: '高攻近战', role: '近战 · 最高攻击 · 边打边回', tags: ['灵魂收割', '冥河之矢', '全能终结者'],
+    desc: '执镰行走于世间的死神。拥有全职业最高的攻击成长，近身重斩与灵魂收割让她越战越勇，远有冥河之矢补刀。',
+    weapons: ['铁镰', '精钢镰刀', '幽冥巨镰', '终焉之镰'],
   },
 };
+const CLASS_ORDER = ['warrior', 'mage', 'ranger', 'necro', 'berserker', 'guardian', 'slime', 'goblin', 'seraph', 'reaper'];
 
 /*
  * Enemy definitions. Stats are authored at def.lvl and scaled for higher spawn levels.
@@ -219,7 +329,6 @@ const RARITIES = [
   { name: '史诗', color: '#d2a8ff', cls: 'purple' },
   { name: '传说', color: '#ffb86c', cls: 'gold' },
 ];
-const WEAPON_NAMES = { warrior: ['铁剑', '精钢长剑', '秘银战刃', '龙牙巨剑'], mage: ['橡木法杖', '水晶法杖', '秘银魔杖', '星辰法杖'] };
 const ARMOR_NAMES = ['粗布衣', '硬皮甲', '锁子甲', '秘银胸甲', '龙鳞战甲'];
 
 // ---------- state ----------
@@ -300,6 +409,7 @@ function makePlayer(cls, prof) {
     atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0,
     jumpBuf: 0, coyote: 0, jumping: false, attackHitDone: false, attackSerial: 0,
     charge: false, chargeSerial: 0, dead: false, hitCombo: 0,
+    castSk: null, castIdx: 0, buffT: 0, buffAtk: 0, buffSpd: 0, buffColor: '#ff8a5c', chargeColor: null,
   };
   recalcStats(p, false);
   p.hp = prof.hp ? clamp(prof.hp, 1, p.maxHp) : p.maxHp;
@@ -323,7 +433,8 @@ function rollEquip(ilvl, boost, cls) {
   const tier = clamp(Math.floor((ilvl - 1) / 4), 0, 3);
   const item = { slot: slot, rarity: ri, ilvl: ilvl };
   if (slot === 'weapon') {
-    item.name = WEAPON_NAMES[cls][tier];
+    const wnames = (CLASSES[cls] && CLASSES[cls].weapons) || CLASSES.warrior.weapons;
+    item.name = wnames[tier];
     item.atk = Math.max(2, Math.round((4 + ilvl * 1.45) * (0.85 + ri * 0.16) * rand(0.92, 1.08)));
     item.def = 0; item.hp = 0;
   } else {
@@ -430,7 +541,7 @@ function buildWorld(mapIdx) {
   const arenaL = worldW - 880, arenaR = worldW - 26;
   const w = {
     def: def, idx: mapIdx, worldW: worldW, arenaL: arenaL, arenaR: arenaR, time: 0,
-    platforms: [], decor: [], slots: [], mobs: [], shots: [], pickups: [], particles: [], floats: [], rings: [], ghosts: [], slashes: [],
+    platforms: [], decor: [], slots: [], mobs: [], shots: [], pickups: [], particles: [], floats: [], rings: [], ghosts: [], slashes: [], zones: [],
     boss: null, bossTriggered: false, arenaLock: false, cleared: !!(profile && profile.cleared[mapIdx]),
     portalOpen: !!(profile && profile.cleared[mapIdx]), portalX: worldW - 84, prompt: '',
     victoryT: -1, killed: 0, healOrbT: 0,
@@ -597,7 +708,8 @@ function playerHitEnemy(m, mult, opts) {
   opts = opts || {};
   const p = player;
   const crit = opts.noCrit ? false : Math.random() < p.crit;
-  const raw = p.atk * mult * rand(0.92, 1.08) * (crit ? 1.65 : 1);
+  const buffMul = p.buffT > 0 ? 1 + (p.buffAtk || 0) : 1;
+  const raw = p.atk * mult * buffMul * rand(0.92, 1.08) * (crit ? 1.65 : 1);
   const dmg = Math.max(1, Math.round(raw * 80 / (80 + m.defStat)));
   return hurtEnemy(m, dmg, crit, opts);
 }
@@ -878,8 +990,9 @@ function updateSpawner(dt) {
 }
 
 // ---------- shots ----------
-function fireMageOrb() {
-  const p = player;
+function fireBasicShot() {
+  const p = player, C = p.C;
+  const sh = C.shot || { color: '#8fe3ff', speed: 11.8, mult: 1.0, r: 14, life: 0.95 };
   const sx = p.x + p.face * 30, sy = p.y - 48;
   let tx = null, ty = 0, best = 1e9;
   for (const m of world.mobs) {
@@ -893,9 +1006,9 @@ function fireMageOrb() {
   }
   let ang = 0;
   if (tx != null) ang = clamp(Math.atan2(ty - sy, Math.max(40, Math.abs(tx - sx))), -0.62, 0.62);
-  const speed = 11.8;
-  world.shots.push({ owner: 'player', kind: 'fire', x: sx, y: sy, vx: Math.cos(ang) * speed * p.face, vy: Math.sin(ang) * speed, r: 14, life: 0.95, mult: 1.0, color: '#8fe3ff', t: 0, trailT: 0 });
-  sparkle(sx, sy, '#bfefff', 4);
+  const speed = sh.speed;
+  world.shots.push({ owner: 'player', kind: 'fire', x: sx, y: sy, vx: Math.cos(ang) * speed * p.face, vy: Math.sin(ang) * speed, r: sh.r, life: sh.life, mult: sh.mult, color: sh.color, t: 0, trailT: 0 });
+  sparkle(sx, sy, sh.color, 4);
   SFX.fire();
 }
 function updateShots(dt, f) {
@@ -1018,7 +1131,7 @@ function basicAttackHit() {
     }
     if (hits > 0) shakeAdd(2.5);
   } else {
-    fireMageOrb();
+    fireBasicShot();
   }
 }
 function useSkill(idx) {
@@ -1026,40 +1139,115 @@ function useSkill(idx) {
   const C = p.C;
   if (p.state === 'hurt' || p.state === 'dead' || p.castKind || p.dashT > 0) { SFX.no(); return; }
   if (p.skillCd[idx] > 0) { SFX.no(); return; }
-  if (idx === 0) {
-    if (C.melee) {
-      p.skillCd[0] = C.s1.cd; p.state = 'cast'; p.stateT = 0; p.castKind = 'whirl'; p.castHit = false; p.castDur = 0.42;
-      p.attackHitDone = false;
-      SFX.whirl(); shakeAdd(4);
-      ring(p.x, p.y - 44, C.s1.radius, '#ffd166', 0.36, { width: 5 });
-      floatText(p.x, p.y - 128, C.s1.name + '！', '#ffe08a', 18);
-    } else {
-      p.skillCd[0] = C.s1.cd; p.state = 'cast'; p.stateT = 0; p.castKind = 'nova'; p.castHit = false; p.castDur = 0.46;
-      SFX.cast();
-      floatText(p.x, p.y - 128, C.s1.name + '！', '#ffb86c', 18);
+  const sk = idx === 0 ? C.s1 : C.s2, kind = sk.kind, col = sk.color || '#ffd166';
+  if (kind === 'heal' && p.hp >= p.maxHp && !sk.buffAtk) { floatText(p.x, p.y - 118, '生命已满', '#b6f5bd', 15); SFX.no(); return; }
+  p.skillCd[idx] = sk.cd;
+  p.castSk = sk; p.castIdx = idx;
+  if (kind === 'charge') {
+    const move = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (move !== 0) p.face = move;
+    p.charge = true; p.chargeSerial++; p.chargeColor = col;
+    p.dashT = 0.27; p.dashCd = Math.max(p.dashCd, 0.3);
+    p.invuln = Math.max(p.invuln, 0.5);
+    p.state = 'dash'; p.stateT = 0; p.vx = p.face * 15.2; p.vy = 0; p.onGround = true;
+    SFX.whirl(); SFX.dash();
+    dust(p.x, p.y, 7);
+    floatText(p.x, p.y - 128, sk.name + '！', col, 18);
+    ring(p.x, p.y - 44, 60, col, 0.25, { width: 4 });
+    return;
+  }
+  if (kind === 'heal') {
+    p.state = 'cast'; p.stateT = 0; p.castKind = 'heal'; p.castHit = false; p.castDur = 0.34;
+    const before = p.hp;
+    p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * sk.heal));
+    if (p.hp > before) floatText(p.x, p.y - 112, '+' + Math.round(p.hp - before), '#7ee787', 22);
+    if (sk.invuln) p.invuln = Math.max(p.invuln, sk.invuln);
+    if (sk.buffAtk) {
+      p.buffT = sk.buffDur || 6; p.buffAtk = sk.buffAtk; p.buffSpd = sk.buffSpd || 0; p.buffColor = col;
+      ring(p.x, p.y - 44, 132, col, 0.5, { width: 7 });
+      burst(p.x, p.y - 50, 22, [col, '#ffe08a', '#ffffff'], 6.5, { up: -1.6, g: -0.02 });
+      shakeAdd(6);
+      floatText(p.x, p.y - 146, sk.name + '！攻击 +' + Math.round(sk.buffAtk * 100) + '%', col, 18);
+    } else floatText(p.x, p.y - 128, sk.name + '！', col, 18);
+    healFx(); SFX.potion();
+    return;
+  }
+  // cast-timed skills
+  const dur = kind === 'fan' ? 0.30 : kind === 'field' ? 0.38 : kind === 'drain' ? 0.44 : kind === 'whirl' ? 0.42 : 0.46;
+  p.state = 'cast'; p.stateT = 0; p.castKind = kind; p.castHit = false; p.castDur = dur;
+  if (kind === 'whirl') { SFX.whirl(); shakeAdd(4); ring(p.x, p.y - 44, sk.radius || 124, col, 0.36, { width: 5 }); }
+  else if (kind === 'nova') { SFX.cast(); }
+  else if (kind === 'drain') { SFX.cast(); ring(p.x, p.y - 44, sk.radius || 156, col, 0.4, { width: 5 }); }
+  else if (kind === 'fan') { SFX.cast(); ring(p.x + p.face * 24, p.y - 46, 42, col, 0.22, { width: 4 }); }
+  else if (kind === 'field') { SFX.cast(); }
+  floatText(p.x, p.y - 128, sk.name + '！', col, 18);
+}
+function castHitDelay(kind) {
+  return kind === 'whirl' ? 0.12 : kind === 'nova' ? 0.15 : kind === 'drain' ? 0.16 : kind === 'fan' ? 0.10 : kind === 'field' ? 0.16 : 0.12;
+}
+function radialHit(p, R, mult) {
+  let hits = 0, dealt = 0;
+  for (const m of world.mobs) {
+    if (m.dead || m.state === 'die') continue;
+    if (m.boss && !m.bossActive) continue;
+    if (Math.abs(m.x - p.x) < R + m.w * 0.4 && Math.abs((m.y - m.h * 0.5) - (p.y - 44)) < R + m.h * 0.3) {
+      const d = playerHitEnemy(m, mult, {}); hits++; dealt += d || 0;
     }
-  } else if (idx === 1) {
-    if (C.melee) {
-      const move = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-      if (move !== 0) p.face = move;
-      p.skillCd[1] = C.s2.cd;
-      p.charge = true; p.chargeSerial++;
-      p.dashT = 0.27; p.dashCd = Math.max(p.dashCd, 0.3);
-      p.invuln = Math.max(p.invuln, 0.5);
-      p.state = 'dash'; p.stateT = 0; p.vx = p.face * 15.2; p.vy = 0; p.onGround = true;
-      p.skillCd[1] = C.s2.cd;
-      SFX.whirl(); SFX.dash();
-      dust(p.x, p.y, 7);
-      floatText(p.x, p.y - 128, C.s2.name + '！', '#ffe08a', 18);
-      ring(p.x, p.y - 44, 60, '#ffd166', 0.25, { width: 4 });
-    } else {
-      if (p.hp >= p.maxHp) { floatText(p.x, p.y - 118, '生命已满', '#b6f5bd', 15); SFX.no(); return; }
-      p.skillCd[1] = C.s2.cd; p.state = 'cast'; p.stateT = 0; p.castKind = 'heal'; p.castHit = false; p.castDur = 0.34;
-      const before = p.hp;
-      p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * C.s2.heal));
-      floatText(p.x, p.y - 112, '+' + Math.round(p.hp - before), '#7ee787', 22);
-      healFx(); SFX.potion();
+  }
+  return { hits: hits, dealt: dealt };
+}
+function doCastHit(kind, sk, p) {
+  const col = sk.color || '#ffd166';
+  if (kind === 'whirl') {
+    const R = sk.radius || 124;
+    const res = radialHit(p, R, sk.mult);
+    if (sk.lifesteal && res.dealt > 0 && p.hp < p.maxHp) {
+      const h = Math.min(p.maxHp - p.hp, Math.round(res.dealt * sk.lifesteal));
+      if (h > 0) { p.hp += h; floatText(p.x, p.y - 112, '+' + h, '#7ee787', 20); }
     }
+    ring(p.x, p.y - 44, R + 6, col, 0.34, { width: 6 });
+    ring(p.x, p.y - 44, R * 0.72, '#ffffff', 0.24, { width: 3, r0: R * 0.5 });
+    sparkle(p.x, p.y - 44, col, 16);
+    shakeAdd(res.hits ? 8 : 5);
+    if (res.hits) hitstop = Math.max(hitstop, 0.03);
+  } else if (kind === 'nova') {
+    const R = sk.radius || 154;
+    const res = radialHit(p, R, sk.mult);
+    for (let i = 0; i < 34; i++) {
+      const a = rand(0, TAU), sp = rand(2, 7.5);
+      world.particles.push({ x: p.x + Math.cos(a) * rand(10, 40), y: p.y - 44 + Math.sin(a) * rand(8, 30), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 1.2, g: -0.03, drag: 0.95, life: rand(0.35, 0.75), max: 0.75, size: rand(3, 7), color: pick([col, '#ffffff', '#fff0b8', col]), glow: true });
+    }
+    ring(p.x, p.y - 44, R + 10, col, 0.42, { width: 9 });
+    ring(p.x, p.y - 44, R * 0.7, '#fff0b8', 0.3, { width: 5, r0: R * 0.45 });
+    whiteFlash = 0.18; shakeAdd(10); SFX.nova();
+    if (res.hits) hitstop = Math.max(hitstop, 0.035);
+  } else if (kind === 'drain') {
+    const R = sk.radius || 156;
+    const res = radialHit(p, R, sk.mult);
+    for (let i = 0; i < 28; i++) {
+      const a = rand(0, TAU), r0 = rand(R * 0.55, R);
+      const sx = p.x + Math.cos(a) * r0, sy = p.y - 44 + Math.sin(a) * r0 * 0.6;
+      world.particles.push({ x: sx, y: sy, vx: (p.x - sx) * 0.085, vy: (p.y - 44 - sy) * 0.085, g: 0, drag: 0.97, life: rand(0.26, 0.42), max: 0.42, size: rand(3, 6), color: pick([col, '#ffffff', '#ffd0d0']), glow: true });
+    }
+    ring(p.x, p.y - 44, R + 6, col, 0.4, { width: 7 });
+    ring(p.x, p.y - 44, R * 0.55, '#ffffff', 0.3, { width: 4, r0: R * 0.7 });
+    shakeAdd(res.hits ? 8 : 4); SFX.nova();
+    if (res.dealt > 0 && p.hp < p.maxHp) {
+      const h = Math.min(p.maxHp - p.hp, Math.round(res.dealt * (sk.healFrac || 0.3)));
+      if (h > 0) { p.hp += h; floatText(p.x, p.y - 112, '+' + h, '#7ee787', 22); healFx(); }
+    }
+    if (res.hits) hitstop = Math.max(hitstop, 0.03);
+  } else if (kind === 'fan') {
+    const n = sk.count || 3, spread = sk.spread || 0.4, sp = sk.speed || 11.5;
+    for (let i = 0; i < n; i++) {
+      const a = n === 1 ? 0 : (-spread + (2 * spread) * i / (n - 1));
+      world.shots.push({ owner: 'player', kind: 'fire', x: p.x + p.face * 26, y: p.y - 46, vx: Math.cos(a) * sp * p.face, vy: Math.sin(a) * sp, r: sk.r || 12, life: sk.life || 0.75, mult: sk.mult || 0.8, color: col, t: 0, trailT: 0 });
+    }
+    sparkle(p.x + p.face * 26, p.y - 46, col, 8);
+    SFX.fire(); shakeAdd(3);
+  } else if (kind === 'field') {
+    const fx = clamp(p.x + p.face * 120, 60, world.worldW - 60);
+    world.zones.push({ x: fx, y: GROUND_Y - 34, r: sk.radius || 130, life: sk.dur || 4, max: sk.dur || 4, tickT: 0.1, tick: sk.tick || 0.42, mult: sk.mult || 0.4, color: col, t: 0 });
   }
 }
 function tryDash() {
@@ -1083,40 +1271,27 @@ function usePotion() {
   healFx(); SFX.potion();
   saveProfile();
 }
-function whirlHit() {
-  const p = player, C = p.C, R = C.s1.radius;
-  let hits = 0;
-  for (const m of world.mobs) {
-    if (m.dead || m.state === 'die') continue;
-    if (m.boss && !m.bossActive) continue;
-    if (Math.abs(m.x - p.x) < R + m.w * 0.4 && Math.abs((m.y - m.h * 0.5) - (p.y - 44)) < R + m.h * 0.3) {
-      playerHitEnemy(m, C.s1.mult, {}); hits++;
+// ---------- lingering damage zones (field skills) ----------
+function updateZones(dt, f) {
+  const zs = world.zones;
+  for (let i = zs.length - 1; i >= 0; i--) {
+    const z = zs[i];
+    z.life -= dt; z.t += dt; z.tickT -= dt;
+    if (z.life <= 0) { zs.splice(i, 1); continue; }
+    if (Math.random() < 0.55) {
+      world.particles.push({ x: z.x + rand(-z.r * 0.82, z.r * 0.82), y: z.y + rand(-12, 22), vx: rand(-0.3, 0.3), vy: rand(-1.5, -0.4), g: -0.01, drag: 0.97, life: rand(0.4, 0.8), max: 0.8, size: rand(2.5, 5), color: pick([z.color, '#ffffff']), glow: true });
+    }
+    if (z.tickT <= 0) {
+      z.tickT = z.tick;
+      for (const m of world.mobs) {
+        if (m.dead || m.state === 'die') continue;
+        if (m.boss && !m.bossActive) continue;
+        if (Math.abs(m.x - z.x) < z.r + m.w * 0.35 && Math.abs((m.y - m.h * 0.5) - (z.y + 8)) < z.r * 0.75 + m.h * 0.3) {
+          playerHitEnemy(m, z.mult, {});
+        }
+      }
     }
   }
-  ring(p.x, p.y - 44, R + 6, '#ffe08a', 0.34, { width: 6 });
-  ring(p.x, p.y - 44, R * 0.72, '#ffffff', 0.24, { width: 3, r0: R * 0.5 });
-  sparkle(p.x, p.y - 44, '#ffe08a', 16);
-  shakeAdd(hits ? 8 : 5);
-  if (hits) hitstop = Math.max(hitstop, 0.03);
-}
-function novaHit() {
-  const p = player, C = p.C, R = C.s1.radius;
-  let hits = 0;
-  for (const m of world.mobs) {
-    if (m.dead || m.state === 'die') continue;
-    if (m.boss && !m.bossActive) continue;
-    if (Math.abs(m.x - p.x) < R + m.w * 0.4 && Math.abs((m.y - m.h * 0.5) - (p.y - 44)) < R + m.h * 0.3) {
-      playerHitEnemy(m, C.s1.mult, {}); hits++;
-    }
-  }
-  for (let i = 0; i < 34; i++) {
-    const a = rand(0, TAU), sp = rand(2, 7.5);
-    world.particles.push({ x: p.x + Math.cos(a) * rand(10, 40), y: p.y - 44 + Math.sin(a) * rand(8, 30), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 1.2, g: -0.03, drag: 0.95, life: rand(0.35, 0.75), max: 0.75, size: rand(3, 7), color: pick(['#ffd166', '#ff9d4d', '#ff6b3d', '#fff0b8']), glow: true });
-  }
-  ring(p.x, p.y - 44, R + 10, '#ffb86c', 0.42, { width: 9 });
-  ring(p.x, p.y - 44, R * 0.7, '#fff0b8', 0.3, { width: 5, r0: R * 0.45 });
-  whiteFlash = 0.18; shakeAdd(10); SFX.nova();
-  if (hits) hitstop = Math.max(hitstop, 0.035);
 }
 
 // ---------- player update ----------
@@ -1131,6 +1306,7 @@ function updatePlayer(dt, f) {
   if (p.potionCd > 0) p.potionCd -= dt;
   if (p.invuln > 0) p.invuln -= dt;
   if (p.hurtT > 0) p.hurtT -= dt;
+  if (p.buffT > 0) p.buffT -= dt;
   p.animT += dt;
   const canControl = p.state !== 'hurt' && !p.castKind;
 
@@ -1141,7 +1317,7 @@ function updatePlayer(dt, f) {
     p.x = clamp(p.x, 24, world.worldW - 24);
     if (world.arenaLock) p.x = clamp(p.x, world.arenaL + 30, world.arenaR);
     if (Math.random() < 0.5) {
-      world.ghosts.push({ sprite: C.sprite, anim: 'run', frame: 2, x: p.x, y: p.y, face: p.face, h: C.spriteH, life: 0.22, max: 0.22, color: p.charge ? '#ffd166' : '#9fd8ff' });
+      world.ghosts.push({ sprite: C.sprite, anim: 'run', frame: 2, x: p.x, y: p.y, face: p.face, h: C.spriteH, life: 0.22, max: 0.22, color: p.charge ? (p.chargeColor || '#ffd166') : (C.accent || '#9fd8ff') });
     }
     if (p.charge) {
       for (const m of world.mobs) {
@@ -1168,7 +1344,8 @@ function updatePlayer(dt, f) {
   if (canControl) {
     if (move !== 0 && p.state !== 'attack') p.face = move;
     const speedMul = p.state === 'attack' ? (p.onGround ? 0.5 : 0.85) : 1;
-    const target = move * C.speed * speedMul;
+    const buffSpd = p.buffT > 0 ? 1 + (p.buffSpd || 0) : 1;
+    const target = move * C.speed * speedMul * buffSpd;
     const accel = p.onGround ? 0.55 : 0.3;
     p.vx = lerp(p.vx, target, Math.min(1, accel * f));
   } else if (p.state === 'hurt') {
@@ -1217,10 +1394,14 @@ function updatePlayer(dt, f) {
   // cast progress
   if (p.state === 'cast') {
     p.stateT += dt;
-    if (p.castKind === 'whirl' && !p.castHit && p.stateT >= 0.12) { p.castHit = true; whirlHit(); }
-    if (p.castKind === 'nova' && !p.castHit && p.stateT >= 0.15) { p.castHit = true; novaHit(); }
-    if (p.castKind === 'heal' && !p.castHit && p.stateT >= 0.1) { p.castHit = true; sparkle(p.x, p.y - 50, '#b6f5bd', 12); }
-    if (p.stateT >= p.castDur) { p.state = 'idle'; p.castKind = ''; }
+    const sk = p.castSk;
+    if (p.castKind === 'heal') {
+      if (!p.castHit && p.stateT >= 0.1) { p.castHit = true; sparkle(p.x, p.y - 50, '#b6f5bd', 12); }
+    } else if (sk && !p.castHit && p.stateT >= castHitDelay(p.castKind)) {
+      p.castHit = true;
+      doCastHit(p.castKind, sk, p);
+    }
+    if (p.stateT >= p.castDur) { p.state = 'idle'; p.castKind = ''; p.castSk = null; }
   }
   // hurt recovery
   if (p.state === 'hurt' && p.stateT >= 0) {
@@ -1239,6 +1420,7 @@ function enterMap(idx, opts) {
   const p = player;
   p.x = 110; p.y = GROUND_Y; p.vx = 0; p.vy = 0; p.face = 1; p.state = 'idle'; p.stateT = 0; p.castKind = '';
   p.dashT = 0; p.charge = false; p.atkCd = 0; p.onGround = true; p.jumping = false; p.invuln = 1.4; p.dead = false;
+  p.buffT = 0; p.castSk = null; p.chargeColor = null;
   p.jumpBuf = 0; p.castHit = false;
   camX = 0; shake = 0; hurtFlash = 0; whiteFlash = 0; hitstop = 0; worldTime = 0; saveTimer = 0;
   showBossBar(false);
@@ -1378,6 +1560,7 @@ function updatePlay(dt, f) {
   if (hitstop > 0) { hitstop -= dt; return; }
   updatePlayer(dt, f);
   updateMobs(dt, f);
+  updateZones(dt, f);
   updateShots(dt, f);
   updatePickups(dt, f);
   updateSpawner(dt);
@@ -1901,48 +2084,114 @@ function drawSlashArc(x, y, face, radius, prog, color) {
   ctx.beginPath(); ctx.arc(0, 0, radius * 0.72, a0 + sweep * 0.4, a1); ctx.stroke();
   ctx.restore();
 }
+function hexA(hex, a) {
+  const h = hex.charAt(0) === '#' ? hex.slice(1) : hex;
+  const full = h.length === 3 ? h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2) : h;
+  const n = parseInt(full, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + clamp(a, 0, 1).toFixed(3) + ')';
+}
+function drawZones() {
+  for (const z of world.zones) {
+    const al = Math.min(clamp(z.t / 0.2, 0, 1), clamp(z.life / z.max, 0, 1) * 1.6);
+    const pulse = 0.5 + 0.5 * Math.sin(z.t * 6);
+    const gy = z.y + 14;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(z.x, gy, 4, z.x, gy, z.r);
+    g.addColorStop(0, 'rgba(255,255,255,' + (0.20 * al).toFixed(3) + ')');
+    g.addColorStop(0.45, hexA(z.color, 0.26 * al));
+    g.addColorStop(1, hexA(z.color, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(z.x, gy, z.r, z.r * 0.34, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = hexA(z.color, (0.5 + 0.4 * pulse) * al); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(z.x, gy, z.r * 0.92, z.r * 0.3, 0, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a2 = z.t * 1.8 + i * TAU / 6;
+      const px = z.x + Math.cos(a2) * z.r * 0.72, py = gy + Math.sin(a2) * z.r * 0.24;
+      ctx.fillStyle = hexA(z.color, 0.8 * al); ctx.beginPath(); ctx.arc(px, py, 6, 0, TAU); ctx.fill();
+      ctx.fillStyle = hexA('#ffffff', 0.75 * al); ctx.beginPath(); ctx.arc(px, py, 2.6, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
 function drawPlayer() {
   const p = player, C = p.C;
   if (!p) return;
   // skip transparent frames while invulnerable after a hit
   if (!p.dead && p.dashT <= 0 && p.invuln > 0 && p.invuln < 1.0 && Math.floor(gt * 20) % 2 === 0) return;
+  const sk = p.castSk || C.s1;
+  const accent = C.accent || '#ffd166';
   const groundK = clamp(1 - (GROUND_Y - p.y) / 420, 0.35, 1);
   drawShadow(ctx, p.x, GROUND_Y + 2, 26 * groundK, 0.3 * groundK);
-  // heal aura / level glow
+  // buff aura (berserker warcry etc.)
+  if (p.buffT > 0 && !p.dead) {
+    const bcol = p.buffColor || '#ff8a5c';
+    const k = clamp(p.buffT / 0.6, 0, 1);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const bg = ctx.createRadialGradient(p.x, p.y - 44, 6, p.x, p.y - 44, 76);
+    bg.addColorStop(0, hexA(bcol, 0.0)); bg.addColorStop(0.78, hexA(bcol, 0.20 * k)); bg.addColorStop(1, hexA(bcol, 0));
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(p.x, p.y - 44, 76, 62, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = hexA(bcol, 0.55 * k); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - 6, 34 + Math.sin(gt * 9) * 3, 10, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+    if (Math.random() < 0.3) world.particles.push({ x: p.x + rand(-22, 22), y: p.y - rand(6, 70), vx: rand(-0.3, 0.3), vy: rand(-2.4, -1.2), g: -0.02, drag: 0.98, life: 0.4, max: 0.4, size: rand(2.5, 4.5), color: bcol, glow: true });
+  }
+  // heal aura
   if (p.state === 'cast' && p.castKind === 'heal') {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const hcol = sk.color || '#7ee787';
     const hg = ctx.createRadialGradient(p.x, p.y - 44, 4, p.x, p.y - 44, 70);
-    hg.addColorStop(0, 'rgba(120,240,150,0.35)'); hg.addColorStop(1, 'rgba(120,240,150,0)');
+    hg.addColorStop(0, hexA('#7ee787', 0.32)); hg.addColorStop(1, hexA(hcol, 0));
     ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(p.x, p.y - 44, 70, 0, TAU); ctx.fill(); ctx.restore();
   }
   const info = playerAnimInfo();
   const opts = { idx: info.idx, flash: p.hurtT > 0.12 ? 0.8 : 0 };
   blitSprite(ctx, C.sprite, info.anim, info.ft, p.x, p.y, p.face, C.spriteH, opts);
-  // warrior attack arc
+  // melee basic attack arc
   if (p.state === 'attack' && C.melee && p.stateT >= 0.03 && p.stateT <= 0.3) {
     const prog = (p.stateT - 0.03) / 0.27;
-    drawSlashArc(p.x + p.face * 14, p.y - 48, p.face, 86, prog, 'rgba(255,250,225,0.95)');
+    drawSlashArc(p.x + p.face * 14, p.y - 48, p.face, Math.max(70, C.hitRange * 0.86), prog, C.slashColor || 'rgba(255,250,225,0.95)');
   }
-  // whirl skill visual
+  // whirl / spin skill visual
   if (p.state === 'cast' && p.castKind === 'whirl') {
+    const wcol = sk.color || '#ffd166', WR = sk.radius || 124;
     const prog = clamp(p.stateT / 0.42, 0, 1), spin = gt * 26;
     ctx.save(); ctx.translate(p.x, p.y - 44); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 2; i++) {
       const a0 = spin + i * Math.PI;
-      ctx.strokeStyle = 'rgba(255,235,170,' + (0.85 * (1 - Math.abs(prog - 0.5))).toFixed(3) + ')'; ctx.lineWidth = 10 * (1 - prog * 0.4); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(0, 0, C.s1.radius * (0.55 + 0.4 * prog), a0, a0 + 1.9); ctx.stroke();
+      ctx.strokeStyle = hexA(wcol, 0.85 * (1 - Math.abs(prog - 0.5))); ctx.lineWidth = 10 * (1 - prog * 0.4); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, WR * (0.55 + 0.4 * prog), a0, a0 + 1.9); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, C.s1.radius * (0.5 + 0.38 * prog), a0 + 0.5, a0 + 1.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, WR * (0.5 + 0.38 * prog), a0 + 0.5, a0 + 1.6); ctx.stroke();
     }
     ctx.restore();
   }
-  // nova skill charge glow
+  // nova charge glow
   if (p.state === 'cast' && p.castKind === 'nova' && p.stateT < 0.16) {
-    const k = p.stateT / 0.16;
+    const k = p.stateT / 0.16, ncol = sk.color || '#ffb86c', NR = sk.radius || 154;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const ng = ctx.createRadialGradient(p.x, p.y - 44, 4, p.x, p.y - 44, 60 + k * 60);
-    ng.addColorStop(0, 'rgba(255,230,160,' + (0.6 * k).toFixed(3) + ')'); ng.addColorStop(1, 'rgba(255,120,50,0)');
-    ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(p.x, p.y - 44, 60 + k * 60, 0, TAU); ctx.fill(); ctx.restore();
+    const ng = ctx.createRadialGradient(p.x, p.y - 44, 4, p.x, p.y - 44, 60 + k * NR * 0.42);
+    ng.addColorStop(0, hexA(ncol, 0.55 * k)); ng.addColorStop(1, hexA(ncol, 0));
+    ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(p.x, p.y - 44, 60 + k * NR * 0.42, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  // drain: converging rings before the burst lands
+  if (p.state === 'cast' && p.castKind === 'drain') {
+    const k = clamp(p.stateT / (p.castDur || 0.44), 0, 1), dcol = sk.color || '#8dff9e', DR = sk.radius || 156;
+    ctx.save(); ctx.translate(p.x, p.y - 44); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 2; i++) {
+      const rr = DR * (1 - 0.72 * k) * (i === 0 ? 1 : 0.7);
+      ctx.strokeStyle = hexA(dcol, 0.7 * k); ctx.lineWidth = 5 * (1 - k * 0.5);
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(6, rr), 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // fan / field wind-up glow at the front hand
+  if (p.state === 'cast' && (p.castKind === 'fan' || p.castKind === 'field') && p.stateT < 0.16) {
+    const k = p.stateT / 0.16, fcol = sk.color || accent;
+    const fx = p.castKind === 'field' ? p.x + p.face * 70 : p.x + p.face * 28, fy = p.y - 46;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 36);
+    fg.addColorStop(0, hexA(fcol, 0.7 * k)); fg.addColorStop(1, hexA(fcol, 0));
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 36, 0, TAU); ctx.fill(); ctx.restore();
   }
 }
 function drawGhosts() {
@@ -2045,6 +2294,7 @@ function drawScene() {
   }
   if (player) drawPlayer();
   drawShots();
+  drawZones();
   drawFx();
   ctx.restore();
   drawVignette(theme);
@@ -2127,9 +2377,11 @@ function updatePreviews(dt) {
     if (a && SPR.knight) drawHeroCycle(a.getContext('2d'), 'knight', 150, 262, 205, previewT, 1);
     if (b && SPR.angel2) drawHeroCycle(b.getContext('2d'), 'angel2', 150, 262, 196, previewT + 1.1, 1);
   } else if (state === 'select') {
-    const w1 = $('prev_warrior'), m1 = $('prev_mage');
-    if (w1 && SPR.knight) drawHeroCycle(w1.getContext('2d'), 'knight', 80, 142, 112, previewT, 1);
-    if (m1 && SPR.angel2) drawHeroCycle(m1.getContext('2d'), 'angel2', 80, 142, 108, previewT + 0.7, 1);
+    for (const pv of selPreviews) {
+      if (pv.canvas && SPR[pv.sprite]) drawHeroCycle(pv.canvas.getContext('2d'), pv.sprite, 60, 106, pv.h, previewT + pv.phase, 1);
+    }
+    const dv = $('prev_detail');
+    if (dv && CLASSES[selCls] && SPR[CLASSES[selCls].sprite]) drawHeroCycle(dv.getContext('2d'), CLASSES[selCls].sprite, 100, 184, 150, previewT, 1);
   }
 }
 
@@ -2214,13 +2466,65 @@ function showTitle() {
   showBossBar(false);
   showScreen('ovTitle');
 }
+let selCls = 'warrior';
+let selPreviews = [];
+function statPct(v, max) { return Math.round(clamp(v / max * 100, 8, 100)); }
+function buildClassCards() {
+  const grid = $('clsGrid'); if (!grid) return;
+  grid.innerHTML = ''; selPreviews = [];
+  CLASS_ORDER.forEach((id, i) => {
+    const C = CLASSES[id]; if (!C) return;
+    const card = document.createElement('div');
+    card.className = 'cls-card mini'; card.dataset.cls = id; card.id = 'card_' + id;
+    card.innerHTML = '<span class="m-key">' + (i < 9 ? i + 1 : 0) + '</span>' +
+      '<div class="cls-avatar"><canvas width="120" height="120"></canvas></div>' +
+      '<div class="m-info"><div class="m-name">' + C.name + '</div><div class="m-role">' + C.clsName + ' · ' + C.brief + '</div></div>';
+    card.onclick = () => {
+      if (state !== 'select') return;
+      if (selCls === id) pickClass(id); else { SFX.click(); selectClassCard(id); }
+    };
+    grid.appendChild(card);
+    selPreviews.push({ canvas: card.querySelector('canvas'), sprite: C.sprite, h: 94, phase: i * 0.37 });
+  });
+}
+function selectClassCard(cls) {
+  const C = CLASSES[cls]; if (!C) return;
+  selCls = cls;
+  const grid = $('clsGrid');
+  if (grid) for (const el of grid.children) el.classList.toggle('sel', el.dataset.cls === cls);
+  $('detPick').textContent = C.pick || '';
+  $('detName').textContent = C.name;
+  $('detCls').textContent = C.clsName;
+  $('detRole').textContent = C.role;
+  const tags = $('detTags'); tags.innerHTML = '';
+  (C.tags || []).forEach((t) => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tags.appendChild(s); });
+  $('detDesc').textContent = C.desc;
+  const rangeTxt = C.melee ? '近' : '远';
+  const rangePct = C.melee ? statPct(C.hitRange, 125) : 94;
+  $('detStats').innerHTML =
+    '<div class="st"><span>生命</span><div class="meter"><i style="width:' + statPct(C.hp, 200) + '%"></i></div><b>' + C.hp + '</b></div>' +
+    '<div class="st"><span>攻击</span><div class="meter"><i style="width:' + statPct(C.atk, 24) + '%"></i></div><b>' + C.atk + '</b></div>' +
+    '<div class="st"><span>防御</span><div class="meter"><i style="width:' + statPct(C.def, 12) + '%"></i></div><b>' + C.def + '</b></div>' +
+    '<div class="st"><span>射程</span><div class="meter"><i style="width:' + rangePct + '%"></i></div><b>' + rangeTxt + '</b></div>';
+  const atkLine = C.melee
+    ? '普攻：前方扇形近战斩击（射程 ' + C.hitRange + '）'
+    : '普攻：向面前发射追踪弹，远程消耗';
+  $('detSkills').innerHTML =
+    '<div><kbd>J</kbd> ' + atkLine + '</div>' +
+    '<div><kbd>K</kbd> ' + C.s1.name + '：' + C.s1.desc + '</div>' +
+    '<div><kbd>L</kbd> ' + C.s2.name + '：' + C.s2.desc + '</div>';
+}
 function showSelect() {
   state = 'select';
+  if (!selPreviews.length) buildClassCards();
+  if (!CLASSES[selCls]) selCls = CLASS_ORDER[0];
+  selectClassCard(selCls);
   showScreen('ovSelect');
   SFX.click();
 }
 function pickClass(cls) {
   if (state !== 'select') return;
+  selCls = cls;
   startNewGame(cls);
 }
 function openModal(id) { modalReturn = state; showScreen(id); SFX.click(); }
@@ -2256,9 +2560,13 @@ function onKeyDown(code) {
     return;
   }
   if (state === 'select') {
-    if (code === 'Digit1' || code === 'Numpad1') pickClass('warrior');
-    else if (code === 'Digit2' || code === 'Numpad2') pickClass('mage');
-    else if (code === 'Escape') showTitle();
+    if (code === 'Escape') showTitle();
+    else if (code === 'Enter' || code === 'Space') pickClass(selCls);
+    else if (code.indexOf('Digit') === 0 || code.indexOf('Numpad') === 0) {
+      const d = code.charAt(code.length - 1);
+      const idx = d === '0' ? 9 : (parseInt(d, 10) - 1);
+      if (idx >= 0 && idx < CLASS_ORDER.length) { SFX.click(); selectClassCard(CLASS_ORDER[idx]); }
+    }
     return;
   }
   if (state === 'play') {
@@ -2285,8 +2593,9 @@ function bindUI() {
   $('btnHelpClose').onclick = () => closeModal();
   $('btnCreditsClose').onclick = () => closeModal();
   $('btnSelectBack').onclick = () => { SFX.click(); showTitle(); };
-  $('card_warrior').onclick = () => pickClass('warrior');
-  $('card_mage').onclick = () => pickClass('mage');
+  buildClassCards();
+  selectClassCard(selCls);
+  $('btnPickClass').onclick = () => { if (state === 'select') pickClass(selCls); };
   $('btnResume').onclick = () => resumeGame();
   $('btnPauseTitle').onclick = () => { SFX.click(); saveProfile(); showTitle(); };
   $('btnRevive').onclick = () => revive();
@@ -2346,10 +2655,12 @@ function boot() {
 // debug / automation hook (used by headless screenshots & tests)
 window.__AK__ = {
   start(cls) { savedProfile = null; showSelect(); startNewGame(cls); },
+  select(cls) { if (state === 'select') { selectClassCard(cls); } return selCls; },
+  clsList() { return CLASS_ORDER.slice(); },
   warp(mapIdx) { if (state === 'play') { enterMap(clamp(mapIdx, 0, 3), { keepPlayer: true }); } },
   warpX(x) { if (state === 'play' && player) { player.x = x; camX = clamp(x - W * 0.42, 0, world.worldW - W); } },
   god(on) { window.__AK_GOD__ = !!on; },
-  state() { return { state: state, cls: profile && profile.cls, lvl: player && player.lvl, hp: player && player.hp, maxHp: player && player.maxHp, atk: player && player.atk, power: player && player.power, gold: player && player.gold, map: curMap, px: player && player.x, enemies: world ? world.mobs.filter((m) => !m.dead).length : 0, bossActive: !!(world && world.boss && world.boss.bossActive), bossHp: world && world.boss ? world.boss.hp : -1, cleared: profile && profile.cleared, kills: profile && profile.kills }; },
+  state() { return { state: state, cls: profile && profile.cls, lvl: player && player.lvl, hp: player && Math.round(player.hp), maxHp: player && player.maxHp, atk: player && player.atk, power: player && player.power, gold: player && player.gold, map: curMap, px: player && Math.round(player.x), enemies: world ? world.mobs.filter((m) => !m.dead).length : 0, bossActive: !!(world && world.boss && world.boss.bossActive), bossHp: world && world.boss ? world.boss.hp : -1, cleared: profile && profile.cleared, kills: profile && profile.kills, buff: player && player.buffT > 0, cast: player && player.castKind, zones: world ? world.zones.length : 0, invuln: player && player.invuln > 0 }; },
   level(n) { if (player) { player.lvl = Math.max(1, n | 0); recalcStats(player, false); player.hp = player.maxHp; } },
   equip(ilvl, boost) { if (player) equipItem(rollEquip(ilvl || 5, boost || 0, profile.cls)); },
   dmg(n) { if (player && state === 'play') hurtPlayer(n || 30, 1); },

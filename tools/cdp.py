@@ -27,6 +27,9 @@ KEYDEF = {
     "SHIFT": ("ShiftLeft", "Shift", 16), "UP": ("ArrowUp", "ArrowUp", 38), "DOWN": ("ArrowDown", "ArrowDown", 40),
     "LEFT": ("ArrowLeft", "ArrowLeft", 37), "RIGHT": ("ArrowRight", "ArrowRight", 39),
     "1": ("Digit1", "1", 49), "2": ("Digit2", "2", 50),
+    "3": ("Digit3", "3", 51), "4": ("Digit4", "4", 52), "5": ("Digit5", "5", 53),
+    "6": ("Digit6", "6", 54), "7": ("Digit7", "7", 55), "8": ("Digit8", "8", 56),
+    "9": ("Digit9", "9", 57), "0": ("Digit0", "0", 48),
 }
 
 
