@@ -473,7 +473,7 @@ function makePlayer(cls, prof) {
     hp: 1, maxHp: 1, atk: 1, def: 1, crit: 0, power: 0,
     state: 'idle', stateT: 0, animT: 0, castKind: '', castHit: false, castDur: 0,
     atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0,
-    jumpBuf: 0, coyote: 0, jumping: false, attackHitDone: false, attackSerial: 0,
+    jumpBuf: 0, coyote: 0, jumping: false, dropT: 0, attackHitDone: false, attackSerial: 0,
     charge: false, chargeSerial: 0, dead: false, hitCombo: 0,
     castSk: null, castIdx: 0, buffT: 0, buffAtk: 0, buffSpd: 0, buffColor: '#ff8a5c', chargeColor: null,
   };
@@ -1386,6 +1386,17 @@ function updateZones(dt, f) {
   }
 }
 
+// drop through a one-way platform: press S / Down while standing on it
+function tryDropThrough() {
+  const p = player;
+  if (!p || p.dead || state !== 'play') return false;
+  if (!p.onGround || p.y >= GROUND_Y - 2) return false;
+  if (p.state === 'hurt' || p.dashT > 0) return false;
+  p.y += 2; p.onGround = false; p.coyote = 0; p.jumpBuf = 0; p.vy = 0.6; p.dropT = 0.22;
+  SFX.dash(); dust(p.x, p.y, 2);
+  return true;
+}
+
 // ---------- player update ----------
 function updatePlayer(dt, f) {
   const p = player, C = p.C;
@@ -1399,6 +1410,7 @@ function updatePlayer(dt, f) {
   if (p.invuln > 0) p.invuln -= dt;
   if (p.hurtT > 0) p.hurtT -= dt;
   if (p.buffT > 0) p.buffT -= dt;
+  if (p.dropT > 0) p.dropT -= dt;
   p.animT += dt;
   const canControl = p.state !== 'hurt' && !p.castKind;
 
@@ -1465,7 +1477,7 @@ function updatePlayer(dt, f) {
   if (world.arenaLock) p.x = clamp(p.x, world.arenaL + 30, world.arenaR);
   let landed = false;
   if (p.y >= GROUND_Y) { p.y = GROUND_Y; landed = true; }
-  else if (p.vy >= 0) {
+  else if (p.vy >= 0 && p.dropT <= 0) {
     for (const pl of world.platforms) {
       if (prevY <= pl.y + 1.5 && p.y >= pl.y && p.x + HALF_W > pl.x + 4 && p.x - HALF_W < pl.x + pl.w - 4) { p.y = pl.y; landed = true; break; }
     }
@@ -1513,7 +1525,7 @@ function enterMap(idx, opts) {
   p.x = 110; p.y = GROUND_Y; p.vx = 0; p.vy = 0; p.face = 1; p.state = 'idle'; p.stateT = 0; p.castKind = '';
   p.dashT = 0; p.charge = false; p.atkCd = 0; p.onGround = true; p.jumping = false; p.invuln = 1.4; p.dead = false;
   p.buffT = 0; p.castSk = null; p.chargeColor = null;
-  p.jumpBuf = 0; p.castHit = false;
+  p.jumpBuf = 0; p.dropT = 0; p.castHit = false;
   camX = 0; shake = 0; hurtFlash = 0; whiteFlash = 0; hitstop = 0; worldTime = 0; saveTimer = 0;
   showBossBar(false);
   $('toasts').innerHTML = '';
@@ -2957,6 +2969,7 @@ function onKeyDown(code) {
     else if (code === 'ShiftLeft' || code === 'ShiftRight') tryDash();
     else if (code === 'KeyH') usePotion();
     else if (code === 'KeyW' || code === 'Space' || code === 'ArrowUp') player.jumpBuf = 0.12;
+    else if (code === 'KeyS' || code === 'ArrowDown') tryDropThrough();
     else if (code === 'KeyE') interactPortal();
     return;
   }
@@ -3052,13 +3065,14 @@ window.__AK__ = {
     const pm = world.mobs.filter((m) => m.plat && !m.dead);
     return { worldW: world.worldW, arenaL: world.arenaL, portalX: world.portalX, bossX: world.boss ? world.boss.x : -1, cleared: world.cleared, portalOpen: world.portalOpen, slots: world.slots.length, pickups: world.pickups.length,
       platforms: world.platforms.length, platCount: pm.length,
+      plats: world.platforms.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w })),
       platMobs: pm.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), gy: Math.round(m.gy), l: m.boundL, r: m.boundR, st: m.state, ag: m.aggroed })) };
   },
   mobList() { return world ? world.mobs.map((m) => ({ t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead })) : []; },
   dbg() {
     const b = world && world.boss, p = player;
     return { gt: gt, camX: camX, shake: shake, tf: world ? world.time : -1, time: world ? world.time : -1,
-      p: p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, hp: p.hp, state: p.state, dashT: p.dashT, atkCd: p.atkCd, stateT: p.stateT } : null,
+      p: p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, hp: p.hp, state: p.state, dashT: p.dashT, atkCd: p.atkCd, stateT: p.stateT, onGround: p.onGround, dropT: p.dropT, face: p.face } : null,
       b: b ? { x: b.x, y: b.y, vx: b.vx, vy: b.vy, hp: b.hp, state: b.state, action: b.action, actionT: b.actionT, face: b.face, meleeCd: b.meleeCd, castCd: b.castCd, chargeCd: b.chargeCd, animT: b.animT, dispH: b.dispH, h: b.h, w: b.w } : null,
       shots: world ? world.shots.length : 0, particles: world ? world.particles.length : 0 };
   },
