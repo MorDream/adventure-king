@@ -300,7 +300,7 @@ const CLASSES = {
     weapons: ['圣光短剑', '炽天使之剑', '圣裁长刃', '天穹圣剑'],
   },
   reaper: {
-    id: 'reaper', name: '死神', clsName: '收割者', brief: '近战 · 高攻击 · 收割', sprite: 'reaper3', hudH: 68, spriteH: 110,
+    id: 'reaper', name: '死神', clsName: '收割者', brief: '近战 · 高攻击 · 收割', sprite: 'reaper_ai', hudH: 68, spriteH: 110,
     hp: 125, atk: 23, def: 5, crit: 0.10, speed: 4.4, atkInterval: 0.64, atkAnim: 0.64, atkHit: 0.15,
     hpGrow: 15, atkGrow: 3.6, defGrow: 0.8, critGrow: 0.003,
     hitRange: 118, melee: true, atkIcon: '⚔', accent: '#ff6b6b', slashColor: 'rgba(255,150,150,0.95)',
