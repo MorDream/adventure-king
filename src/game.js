@@ -312,6 +312,34 @@ const CLASSES = {
   },
 };
 const CLASS_ORDER = ['warrior', 'mage', 'ranger', 'necro', 'berserker', 'guardian', 'slime', 'goblin', 'seraph', 'reaper'];
+// class passives (see docs/plan-v3.md §2) — always active, one per class, not upgradeable
+const PASSIVES = {
+  warrior:   { name: '骑士反击', desc: '每次受到伤害后 4 秒内，普攻与技能伤害 +20%（重复受击刷新时间）' },
+  mage:      { name: '奥术共鸣', desc: '技能 K / L 伤害 +15%、冷却 -10%' },
+  ranger:    { name: '致命瞄准', desc: '暴击率 +8%，暴击伤害 +25%（1.65 → 1.90）' },
+  necro:     { name: '噬魂', desc: '击杀敌人回复 2.5% 最大生命，并让 K / L 冷却各减少 0.6 秒' },
+  berserker: { name: '血怒', desc: '攻击力随已损生命提高：最多 +30%（满血 +0%，空血 +30%）' },
+  guardian:  { name: '磐石', desc: '防御 +25%，受到的伤害额外 -8%' },
+  slime:     { name: '弹性体质', desc: '最大生命 +12%，受到的伤害 -8%' },
+  goblin:    { name: '拾荒本能', desc: '所有金币收入 +25%，暴击率 +6%' },
+  seraph:    { name: '圣光不灭', desc: '受到致命伤害时免于死亡：生命变为 25% 上限并获得 1.5 秒无敌（冷却 60 秒）' },
+  reaper:    { name: '终末宣告', desc: '对生命低于 35% 的敌人伤害 +30%' },
+};
+function passiveOf(cls) { return PASSIVES[cls] || PASSIVES.warrior; }
+function addGold(n) {
+  const p = player;
+  if (!p || !(n > 0)) return 0;
+  const g = Math.round(n * (p.cls === 'goblin' ? 1.25 : 1));
+  p.gold += g;
+  return g;
+}
+function classAtkMul(p, m) {
+  let mul = 1;
+  if (p.cls === 'warrior' && p.pbT > 0) mul *= 1.20;
+  if (p.cls === 'berserker') mul *= 1 + 0.30 * clamp(1 - p.hp / Math.max(1, p.maxHp), 0, 1);
+  if (p.cls === 'reaper' && m && !m.dead && m.hp / Math.max(1, m.maxHp) < 0.35) mul *= 1.30;
+  return mul;
+}
 
 /*
  * Enemy definitions. Stats are authored at def.lvl and scaled for higher spawn levels.
@@ -477,7 +505,15 @@ function scaleSkill(base, lv) {
   if (sk.dur != null) sk.dur = +(base.dur + 0.2 * lv).toFixed(3);
   return sk;
 }
-function effSkill(p, idx) { return scaleSkill(idx === 0 ? p.C.s1 : p.C.s2, skillLv(p, idx === 0 ? 's1' : 's2')); }
+function effSkill(p, idx) {
+  const sk = Object.assign({}, scaleSkill(idx === 0 ? p.C.s1 : p.C.s2, skillLv(p, idx === 0 ? 's1' : 's2')));
+  // 秘术师被动「奥术共鸣」：技能伤害 +15%、冷却 -10%
+  if (p.cls === 'mage') {
+    if (sk.mult != null) sk.mult = +(sk.mult * 1.15).toFixed(4);
+    if (sk.cd != null) sk.cd = +(sk.cd * 0.90).toFixed(4);
+  }
+  return sk;
+}
 
 function newProfile(cls, diff) {
   return { cls: cls, diff: diffById(diff || 'normal').id, lvl: 1, exp: 0, gold: 0, sp: 0, skills: { atk: 0, s1: 0, s2: 0 }, spTip: false, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
@@ -532,10 +568,12 @@ function recalcStats(p, keepHpRatio) {
   const oldMax = p.maxHp || 1;
   const up = p.upg || { atk: 0, def: 0, pot: 0 };
   const upAtk = up.atk || 0, upDef = up.def || 0;
-  p.maxHp = Math.round(C.hp + lv * C.hpGrow + (a ? a.hp || 0 : 0) + 10 * upDef);
+  // class passives: 果冻勇士 最大生命 +12%、重装守卫 防御 +25%、暗影游侠 / 哥布林盗贼 暴击加成
+  p.maxHp = Math.round((C.hp + lv * C.hpGrow + (a ? a.hp || 0 : 0) + 10 * upDef) * (p.cls === 'slime' ? 1.12 : 1));
   p.atk = Math.round((C.atk + lv * C.atkGrow + (w ? w.atk || 0 : 0)) * (1 + 0.02 * upAtk) * 10) / 10;
-  p.def = Math.round((C.def + lv * C.defGrow + (a ? a.def || 0 : 0) + upDef) * 10) / 10;
-  p.crit = clamp(C.crit + lv * C.critGrow, 0, 0.6);
+  p.def = Math.round((C.def + lv * C.defGrow + (a ? a.def || 0 : 0) + upDef) * (p.cls === 'guardian' ? 1.25 : 1) * 10) / 10;
+  p.crit = clamp(C.crit + lv * C.critGrow + (p.cls === 'ranger' ? 0.08 : 0) + (p.cls === 'goblin' ? 0.06 : 0), 0, 0.6);
+  p.critMul = p.cls === 'ranger' ? 1.90 : 1.65;
   p.power = Math.round(p.atk * 3.0 + p.maxHp * 0.35 + p.def * 2.0 + p.crit * 100 * 1.2 + p.lvl * 6);
   if (keepHpRatio && typeof p.hp === 'number') {
     p.hp = Math.min(p.maxHp, Math.round(p.hp / oldMax * p.maxHp));
@@ -554,7 +592,7 @@ function makePlayer(cls, prof) {
     skills: { atk: clamp((prof.skills && prof.skills.atk) || 0, 0, SKILL_MAX), s1: clamp((prof.skills && prof.skills.s1) || 0, 0, SKILL_MAX), s2: clamp((prof.skills && prof.skills.s2) || 0, 0, SKILL_MAX) },
     hp: 1, maxHp: 1, atk: 1, def: 1, crit: 0, power: 0,
     state: 'idle', stateT: 0, animT: 0, castKind: '', castHit: false, castDur: 0,
-    atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0,
+    atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0, pbT: 0, cheatDeathCd: 0, critMul: 1.65,
     jumpBuf: 0, coyote: 0, jumping: false, dropT: 0, attackHitDone: false, attackSerial: 0,
     charge: false, chargeSerial: 0, dead: false, hitCombo: 0,
     castSk: null, castIdx: 0, buffT: 0, buffAtk: 0, buffSpd: 0, buffColor: '#ff8a5c', chargeColor: null,
@@ -609,15 +647,14 @@ function equipItem(item) {
     const R = RARITIES[item.rarity];
     const statTxt = item.slot === 'weapon' ? ('攻击 +' + item.atk) : ('防御 +' + item.def + ' 生命 +' + item.hp);
     let extra = '';
-    if (cur) { const g = salvageGold(cur); p.gold += g; extra = ' · 旧装备分解 +' + g + '金'; }
+    if (cur) { const g = addGold(salvageGold(cur)); extra = ' · 旧装备分解 +' + g + '金'; }
     toast('装备 [' + R.name + '] ' + item.name + '（' + statTxt + '） 战力 ' + p.power + extra, R.cls || 'gold');
     SFX.equip();
     floatText(p.x, p.y - 120, '战力 ' + p.power, '#ffd166', 16);
     sparkle(p.x, p.y - 50, R.color, 14);
     saveProfile();
   } else {
-    const g = salvageGold(item);
-    p.gold += g;
+    const g = addGold(salvageGold(item));
     toast('分解 [' + RARITIES[item.rarity].name + '] ' + item.name + ' → +' + g + ' 金币', '');
   }
 }
@@ -915,9 +952,9 @@ function collectPickup(pk) {
     ring(p.x, p.y - 44, 70, '#b07bff', 0.45, { width: 4 });
     if (profile && !profile.spTip) { profile.spTip = true; toast('💠 获得技能点！脱战后按 B 打开商店 → 技能特训', 'gold'); }
   } else if (pk.kind === 'gold') {
-    p.gold += pk.val;
+    const g = addGold(pk.val);
     SFX.coin();
-    floatText(pk.x, pk.y - 16, '+' + pk.val + ' 金币', '#ffe066', 14);
+    floatText(pk.x, pk.y - 16, '+' + g + ' 金币', '#ffe066', 14);
   } else if (pk.kind === 'heal') {
     const before = p.hp;
     p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * pk.val));
@@ -955,7 +992,7 @@ function playerHitEnemy(m, mult, opts) {
   const p = player;
   const crit = opts.noCrit ? false : Math.random() < p.crit;
   const buffMul = p.buffT > 0 ? 1 + (p.buffAtk || 0) : 1;
-  const raw = p.atk * mult * buffMul * rand(0.92, 1.08) * (crit ? 1.65 : 1);
+  const raw = p.atk * mult * buffMul * classAtkMul(p, m) * rand(0.92, 1.08) * (crit ? (p.critMul || 1.65) : 1);
   const dmg = Math.max(1, Math.round(raw * 80 / (80 + m.defStat)));
   return hurtEnemy(m, dmg, crit, opts);
 }
@@ -966,6 +1003,14 @@ function killEnemy(m) {
   sparkle(m.x, m.y - m.h * 0.5, '#ffe9b8', 14);
   spawnDrops(m);
   world.killed++; profile.kills++;
+  // 死灵术士被动「噬魂」：击杀回血 2.5% 并各减 0.6 秒技能冷却
+  if (player && player.cls === 'necro' && !player.dead) {
+    const before = player.hp;
+    player.hp = Math.min(player.maxHp, player.hp + Math.max(1, Math.round(player.maxHp * 0.025)));
+    if (player.hp > before) floatText(player.x, player.y - 110, '+' + Math.round(player.hp - before), '#8dff9e', 15);
+    player.skillCd[0] = Math.max(0, player.skillCd[0] - 0.6);
+    player.skillCd[1] = Math.max(0, player.skillCd[1] - 0.6);
+  }
   if (m.slot) m.slot.respawnT = 9.5 + Math.random() * 4;
   if (m.boss) onBossDefeated(m);
 }
@@ -1083,8 +1128,24 @@ function hurtPlayer(raw, dir, fx) {
   if (!p || p.dead || state !== 'play') return;
   if (window.__AK_GOD__) return;
   if (p.invuln > 0 || p.dashT > 0) return;
-  const dmg = Math.max(1, Math.round(raw * rand(0.92, 1.08) * 100 / (100 + p.def * 2.0)));
+  const taken = (p.cls === 'guardian' || p.cls === 'slime') ? 0.92 : 1;
+  const dmg = Math.max(1, Math.round(raw * rand(0.92, 1.08) * 100 / (100 + p.def * 2.0) * taken));
+  // 炽天使被动「圣光不灭」：致命伤害免死一次，回复至 25% 生命 + 1.5 秒无敌（冷却 60 秒）
+  if (p.cls === 'seraph' && p.hp - dmg <= 0 && !(p.cheatDeathCd > 0)) {
+    p.hp = Math.max(1, Math.round(p.maxHp * 0.25));
+    p.cheatDeathCd = 60;
+    p.invuln = 1.5;
+    p.state = 'idle'; p.stateT = 0; p.hurtT = 0; p.vx = 0; p.castKind = ''; p.attackHitDone = true; p.charge = false;
+    whiteFlash = 0.35; shakeAdd(8); SFX.levelup();
+    floatText(p.x, p.y - 118, '✨ 圣光不灭！', '#ffe08a', 22);
+    ring(p.x, p.y - 44, 120, '#ffe08a', 0.5, { width: 6 });
+    sparkle(p.x, p.y - 50, '#fff3c4', 24);
+    toast('✨ 圣光不灭触发：免于死亡并回复至 25% 生命（冷却 60 秒）', 'gold');
+    applyStatus(fx, raw);
+    return;
+  }
   p.hp -= dmg;
+  if (p.cls === 'warrior') p.pbT = 4;
   p.invuln = 0.72;
   p.state = 'hurt'; p.stateT = 0; p.hurtT = 0.26; p.castKind = ''; p.attackHitDone = true; p.charge = false;
   p.vx = (dir || -p.face) * 4.8; if (p.onGround) { p.vy = -3.4; p.onGround = false; }
@@ -1682,6 +1743,8 @@ function updatePlayer(dt, f) {
   if (p.hurtT > 0) p.hurtT -= dt;
   if (p.buffT > 0) p.buffT -= dt;
   if (p.dropT > 0) p.dropT -= dt;
+  if (p.pbT > 0) p.pbT = Math.max(0, p.pbT - dt);
+  if (p.cheatDeathCd > 0) p.cheatDeathCd = Math.max(0, p.cheatDeathCd - dt);
   p.animT += dt;
   // frozen solid (frost queen ice orb): cannot move / jump / attack / cast / dash; potions still work
   if (p.freezeT > 0) {
@@ -1825,7 +1888,7 @@ function enterMap(idx, opts) {
   p.x = 110; p.y = GROUND_Y; p.vx = 0; p.vy = 0; p.face = 1; p.state = 'idle'; p.stateT = 0; p.castKind = '';
   p.dashT = 0; p.charge = false; p.atkCd = 0; p.onGround = true; p.jumping = false; p.invuln = 1.4; p.dead = false;
   p.buffT = 0; p.castSk = null; p.chargeColor = null;
-  p.jumpBuf = 0; p.dropT = 0; p.castHit = false;
+  p.jumpBuf = 0; p.dropT = 0; p.castHit = false; p.pbT = 0;
   clearStatus(p);
   camX = 0; shake = 0; hurtFlash = 0; whiteFlash = 0; hitstop = 0; worldTime = 0; saveTimer = 0;
   showBossBar(false);
@@ -1931,6 +1994,8 @@ function fillPausePanel() {
   const block = shopBlockReason();
   if (sBtn) { sBtn.classList.toggle('disabled', !!block); sBtn.textContent = block ? '🏪 商店（战斗中不可用）' : '🏪 商店'; }
   if (sHint) { sHint.textContent = block ? '⚔ ' + block + '（脱战后可打开）' : '脱战状态：可打开商店购买装备与永久强化'; sHint.className = 'shop-hint' + (block ? ' busy' : ''); }
+  const pe = $('pausePassive');
+  if (pe) { const P = passiveOf(p.cls); pe.innerHTML = '<span class="pb-tag">职业被动</span><b>' + P.name + '</b>' + P.desc; }
   renderPauseDiff();
 }
 function showVictory() {
@@ -3395,6 +3460,8 @@ function selectClassCard(cls) {
     '<div><kbd>J</kbd> ' + atkLine + '</div>' +
     '<div><kbd>K</kbd> ' + C.s1.name + '：' + C.s1.desc + '</div>' +
     '<div><kbd>L</kbd> ' + C.s2.name + '：' + C.s2.desc + '</div>';
+  const pe = $('detPassive'), P = passiveOf(cls);
+  if (pe) pe.innerHTML = '<span class="pb-tag">被动</span><b>' + P.name + '</b>' + P.desc;
 }
 function showSelect() {
   state = 'select';
@@ -3936,9 +4003,26 @@ window.__AK__ = {
       slowT: +(p.slowT || 0).toFixed(3), slowAmt: +(p.slowAmt || 0).toFixed(3),
       freezeT: +(p.freezeT || 0).toFixed(3), freezeImmT: +(p.freezeImmT || 0).toFixed(3),
       poisonT: +(p.poisonT || 0).toFixed(3), poisonStacks: p.poisonStacks || 0, poisonUnit: +(p.poisonUnit || 0).toFixed(3), poisonLeft: +(p.poisonLeft || 0).toFixed(2),
-      atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(2), +(+p.skillCd[1]).toFixed(2)], dashCd: +p.dashCd.toFixed(2), potionCd: +p.potionCd.toFixed(2), invuln: +p.invuln.toFixed(2), buffT: +(p.buffT || 0).toFixed(2) };
+      atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(2), +(+p.skillCd[1]).toFixed(2)], dashCd: +p.dashCd.toFixed(2), potionCd: +p.potionCd.toFixed(2), invuln: +p.invuln.toFixed(2), buffT: +(p.buffT || 0).toFixed(2), pbT: +(p.pbT || 0).toFixed(2), cheatDeathCd: +(p.cheatDeathCd || 0).toFixed(2), crit: +p.crit.toFixed(4), critMul: +(p.critMul || 1.65).toFixed(2) };
   },
-  addSp(n) { if (player) { player.sp = Math.max(0, (player.sp || 0) + (n | 0)); if (profile) profile.sp = player.sp; } },
+  passiveInfo() {
+    if (!player) return null;
+    const p = player, P = passiveOf(p.cls), a = {};
+    if (p.cls === 'warrior') a.pbT = +(p.pbT || 0).toFixed(2);
+    if (p.cls === 'mage') { a.skillMul = 1.15; a.cdMul = 0.9; }
+    if (p.cls === 'ranger') { a.crit = +p.crit.toFixed(4); a.critMul = p.critMul; }
+    if (p.cls === 'necro') { a.healFrac = 0.025; a.cdCut = 0.6; }
+    if (p.cls === 'berserker') a.atkMul = +(1 + 0.30 * clamp(1 - p.hp / Math.max(1, p.maxHp), 0, 1)).toFixed(3);
+    if (p.cls === 'guardian') { a.def = +p.def.toFixed(1); a.defMul = 1.25; a.dmgTakenMul = 0.92; }
+    if (p.cls === 'slime') { a.maxHp = p.maxHp; a.hpMul = 1.12; a.dmgTakenMul = 0.92; }
+    if (p.cls === 'goblin') { a.goldMul = 1.25; a.crit = +p.crit.toFixed(4); }
+    if (p.cls === 'seraph') { a.cheatDeathCd = +(p.cheatDeathCd || 0).toFixed(2); a.cd = 60; a.healFrac = 0.25; a.invuln = 1.5; }
+    if (p.cls === 'reaper') { a.threshold = 0.35; a.bonus = 1.30; }
+    return { cls: p.cls, name: P.name, desc: P.desc, active: a };
+  },
+  hitBoss(mult, opts) { if (!world || !world.boss || !player || world.boss.dead) return 0; return playerHitEnemy(world.boss, mult == null ? 1 : mult, opts || {}); },
+  addGold(n) { return addGold(n | 0); },
+    addSp(n) { if (player) { player.sp = Math.max(0, (player.sp || 0) + (n | 0)); if (profile) profile.sp = player.sp; } },
   dropSp(n) { if (world && player) { for (let i = 0; i < (n || 1); i++) world.pickups.push({ kind: 'sp', x: player.x + 44 + i * 16, y: GROUND_Y - 46, vx: 0, vy: 0, val: 1, life: 30, t: 0 }); } },
   lootCounts() { const c = { exp: 0, gold: 0, heal: 0, equip: 0, sp: 0 }; if (world) for (const pk of world.pickups) { if (c[pk.kind] != null) c[pk.kind]++; } return c; },
   skillInfo() {

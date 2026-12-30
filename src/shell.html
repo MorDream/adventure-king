@@ -337,6 +337,11 @@
   .pd-hint { font-size:.64em; color:#a9b6dd; margin-top:.3em; line-height:1.5; }
   .pd-hint.busy { color:#ffb0a8; }
   .pd-hint.flash { animation:shakeHint .3s; }
+  /* class passives (select detail / pause panel) */
+  .cls-passive { margin-top:.42em; padding-top:.38em; border-top:.06em dashed rgba(255,255,255,.16); font-size:.64em; color:#d7def5; line-height:1.55; }
+  .pb-tag { display:inline-block; margin-right:.42em; padding:.04em .45em; border-radius:.35em; background:rgba(142,220,255,.16); border:.07em solid rgba(142,220,255,.55); color:#9fdcff; font-weight:800; letter-spacing:.06em; font-size:.92em; }
+  .cls-passive b, .pause-passive b { color:#9fdcff; margin-right:.3em; }
+  .pause-passive { font-size:.7em; color:#d7def5; line-height:1.6; margin:.1em 0 .5em; padding:.4em .7em; border-radius:.6em; background:rgba(12,15,30,.6); border:.08em dashed rgba(142,220,255,.3); }
 </style>
 </head>
 <body>
@@ -431,6 +436,7 @@
         <div class="cls-desc" id="detDesc"></div>
         <div class="cls-stats" id="detStats"></div>
         <div class="cls-skills" id="detSkills"></div>
+        <div class="cls-passive" id="detPassive"></div>
         <div class="det-actions"><button class="btn" id="btnPickClass">以该职业开始冒险</button></div>
       </div>
     </div>
@@ -469,6 +475,7 @@
         · 脱战（没有怪物仇恨、附近 300 步内无怪、没有敌方弹幕、不在首领战，且连续安全 1 秒）后，可按 <b>B</b> 打开<b>商店</b>：购买更强的装备、刷新货架（50 金），或升级武器淬炼 / 护甲镀层 / 药剂改良（各 10 级，永久生效并自动存档）。<br>
         · 击杀怪物有概率掉落<b>技能点结晶</b>（普通 8%、精英 35%、首领必掉 3 枚）；在商店的<b>技能特训</b>页签可给「战技精通（J）/ 奥义精研（K）/ 终极专精（L）」各升 5 级（消耗 1/1/2/2/3 点）；加错可用金币重置，全额返还技能点。<br>
         · 后三张地图的敌人攻击附带<b>地图异常</b>：熔岩裂谷 <b>🔥 灼烧</b>（持续掉血）、冰封雪原 <b>❄ 迟缓</b>（移速与攻速下降，霜之女王冰弹会 <b>🧊 冻结</b> 1 秒，解冻后 4 秒免疫）、剧毒沼泽 <b>☠ 中毒</b>（最多叠 5 层，持续掉血）；状态只在实际命中后施加，闪避/无敌帧可躲开，血条下方会显示剩余时间。<br>
+        · 每个职业附带一个固定生效的<b>职业被动</b>（选角页与暂停面板可查看）：见习骑士·骑士反击（受击后 4 秒伤害 +20%）｜秘术师·奥术共鸣（技能伤害 +15%、冷却 -10%）｜暗影游侠·致命瞄准（暴击 +8%、暴伤 +25%）｜死灵术士·噬魂（击杀回血 2.5% 并减技能冷却 0.6 秒）｜狂战士·血怒（已损生命转攻击，最多 +30%）｜重装守卫·磐石（防御 +25%、减伤 8%）｜果冻勇士·弹性体质（生命 +12%、减伤 8%）｜哥布林盗贼·拾荒本能（金币 +25%、暴击 +6%）｜炽天使·圣光不灭（致命伤害免死一次，60 秒冷却）｜死神·终末宣告（对 35% 血以下敌人 +30% 伤害）。<br>
         · 倒下后可在当前地图入口满血复活，不会丢失等级与装备。
       </div>
       </div>
@@ -519,6 +526,7 @@
           <div class="stat-box"><small>战斗力</small><b id="pausePower">0</b></div>
           <div class="stat-box"><small>击败怪物</small><b id="pauseKills">0</b></div>
         </div>
+        <div class="pause-passive" id="pausePassive"></div>
         <div class="pause-diff">
           <div class="pd-row"><span class="pd-lab">难度</span><div class="diff-opts" id="pauseDiffOpts"></div></div>
           <div class="pd-hint" id="pauseDiffHint"></div>
