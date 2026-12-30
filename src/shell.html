@@ -241,24 +241,38 @@
   .btn.disabled:active { transform:none; box-shadow:0 .26em 0 #9a6a12, 0 .5em 1em rgba(0,0,0,.45); }
 
   /* ============ SHOP ============ */
-  #ovShop { padding:.9em 1.4em; }
-  .shop-panel { width:52em; max-width:96%; padding:.85em 1.4em .75em; display:flex; flex-direction:column; max-height:32.2em; }
-  .shop-head { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-bottom:.4em; }
+  #ovShop { padding:.4em 1.4em; }
+  .shop-panel { width:52em; max-width:96%; padding:.85em 1.4em .75em; display:flex; flex-direction:column; max-height:35.4em; }
+  .shop-head { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-bottom:.3em; }
   .shop-head h2 { margin:0; font-size:1.3em; letter-spacing:.12em; text-align:left; color:#fff6dc; }
   .shop-wallet { display:flex; gap:.5em; }
   .shop-wallet .w { display:flex; align-items:center; gap:.35em; font-size:.72em; padding:.3em .7em; border-radius:.6em; background:rgba(10,12,24,.7); border:.08em solid rgba(255,255,255,.14); color:#c9d2ee; letter-spacing:.04em; white-space:nowrap; }
   .shop-wallet .w b { font-size:1.15em; font-variant-numeric:tabular-nums; }
   .shop-wallet .gold b { color:#ffe066; }
   .shop-wallet .sp b { color:#c9a6ff; }
+  .shop-equip { display:flex; flex-direction:column; gap:.2em; margin-bottom:.3em; }
+  .eq-cards { display:grid; grid-template-columns:1fr 1fr; gap:.45em; }
+  .eq-card { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .32em; padding:.2em .55em .22em; border-radius:.6em; background:linear-gradient(180deg, rgba(30,36,66,.86), rgba(12,16,32,.9)); border:.09em solid rgba(255,255,255,.14); font-size:.74em; line-height:1.55; min-width:0; }
+  .eq-card.empty { border-style:dashed; border-color:rgba(255,255,255,.2); background:rgba(14,18,36,.6); }
+  .eq-slot { flex:none; font-size:.82em; font-weight:800; letter-spacing:.06em; color:#9fb0dc; padding:.04em .5em; border-radius:.4em; background:rgba(255,255,255,.08); }
+  .eq-card:not(.empty) .eq-slot { color:#fff2cf; background:rgba(245,196,81,.18); }
+  .eq-name { font-size:1.08em; font-weight:800; letter-spacing:.02em; }
+  .eq-meta { color:#aab6d8; }
+  .eq-stat { color:#e8edff; font-weight:700; }
+  .eq-empty { color:#93a0c4; }
+  .eq-sum { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .22em; font-size:.7em; color:#9fadd6; padding:.06em .15em 0; letter-spacing:.02em; line-height:1.5; }
+  .eq-sum::before { content:'人物属性'; color:#ffd166; font-weight:800; letter-spacing:.08em; margin-right:.5em; }
+  .eq-sum b { color:#eef2ff; font-weight:800; font-variant-numeric:tabular-nums; }
+  .eq-sum .eq-pow b { color:#ffd166; }
   .shop-tabs { display:flex; gap:.45em; margin-bottom:.45em; border-bottom:.08em solid rgba(255,255,255,.12); }
   .shop-tab { pointer-events:auto; cursor:pointer; font-family:inherit; font-weight:800; font-size:.84em; letter-spacing:.08em; color:#9fadd6; background:rgba(16,20,40,.6); border:.09em solid rgba(255,255,255,.14); border-bottom:none; border-radius:.6em .6em 0 0; padding:.4em 1.15em; transition:color .12s, background .12s; }
   .shop-tab:hover { color:#e8edff; }
   .shop-tab.sel { color:#2a1c08; background:linear-gradient(180deg,#ffe08a,#f5c451); border-color:rgba(255,209,102,.8); }
-  .shop-body { overflow:auto; padding-right:.3em; min-height:13em; max-height:20.6em; }
-  .shop-sec-title { display:flex; align-items:center; gap:.5em; font-size:.72em; letter-spacing:.12em; color:#ffd166; margin:.45em 0 .26em; }
+  .shop-body { overflow:auto; padding-right:.3em; min-height:13em; max-height:24em; }
+  .shop-sec-title { display:flex; align-items:center; gap:.5em; font-size:.72em; letter-spacing:.12em; color:#ffd166; margin:.3em 0 .2em; }
   .shop-sec-title::after { content:''; flex:1; height:.08em; background:rgba(255,255,255,.12); }
   .shop-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:.5em; }
-  .shop-card { display:flex; flex-direction:column; gap:.2em; padding:.5em .65em .45em; border-radius:.75em; background:linear-gradient(180deg, rgba(40,48,86,.94), rgba(16,20,40,.95)); border:.1em solid rgba(255,255,255,.14); }
+  .shop-card { display:flex; flex-direction:column; gap:.16em; padding:.4em .6em .36em; border-radius:.75em; background:linear-gradient(180deg, rgba(40,48,86,.94), rgba(16,20,40,.95)); border:.1em solid rgba(255,255,255,.14); }
   .shop-card.sold { opacity:.55; }
   .shop-card .sc-top { display:flex; align-items:baseline; justify-content:space-between; gap:.4em; }
   .shop-card .sc-top b { font-size:.86em; letter-spacing:.03em; }
@@ -273,10 +287,10 @@
   .shop-card .price { font-size:.74em; font-weight:800; color:#ffe066; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .shop-card .price.short { color:#ff8f8f; }
   .shop-card .btn { font-size:.66em; padding:.38em .8em; letter-spacing:.04em; border-radius:.55em; box-shadow:0 .18em 0 #9a6a12; white-space:nowrap; }
-  .shop-refresh { display:flex; align-items:center; gap:.6em; margin-top:.4em; }
+  .shop-refresh { display:flex; align-items:center; gap:.6em; margin-top:.3em; }
   .shop-refresh span { font-size:.62em; color:#8f9bc0; }
-  .upg-row { display:flex; align-items:center; gap:.55em; padding:.28em .55em; border-radius:.65em; background:rgba(18,22,44,.72); border:.08em solid rgba(255,255,255,.1); margin-bottom:.26em; }
-  .upg-ic { flex:none; width:1.8em; height:1.8em; border-radius:.55em; display:flex; align-items:center; justify-content:center; font-size:1em; background:linear-gradient(180deg, rgba(70,60,100,.9), rgba(30,26,50,.9)); border:.08em solid rgba(255,209,102,.3); }
+  .upg-row { display:flex; align-items:center; gap:.55em; padding:.18em .55em; border-radius:.65em; background:rgba(18,22,44,.72); border:.08em solid rgba(255,255,255,.1); margin-bottom:.2em; }
+  .upg-ic { flex:none; width:1.6em; height:1.6em; border-radius:.55em; display:flex; align-items:center; justify-content:center; font-size:1em; background:linear-gradient(180deg, rgba(70,60,100,.9), rgba(30,26,50,.9)); border:.08em solid rgba(255,209,102,.3); }
   .upg-info { flex:1; min-width:0; }
   .upg-info b { font-size:.8em; color:#fff6dc; letter-spacing:.03em; }
   .upg-info .lvtag { font-size:.82em; color:#ffd166; margin-left:.3em; }
@@ -562,6 +576,7 @@
           <span class="w sp">💠 技能点 <b id="shopSp">0</b></span>
         </div>
       </div>
+      <div class="shop-equip" id="shopEquipBar"></div>
       <div class="shop-tabs">
         <button class="shop-tab sel" id="shopTabGear">装备补给</button>
         <button class="shop-tab" id="shopTabSkill">技能特训</button>

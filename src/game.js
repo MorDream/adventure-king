@@ -3950,6 +3950,30 @@ function ensureShopStock() {
   if (!shopStock) shopStock = [rollShopEquip(), rollShopEquip(), rollShopEquip()].map((it) => ({ item: it, price: shopPrice(it), sold: false }));
 }
 function itemStatTxt(item) { return item.slot === 'weapon' ? ('攻击 +' + item.atk) : ('防御 +' + item.def + ' · 生命 +' + item.hp); }
+function eqNum(n) { return String(Math.round((+n || 0) * 10) / 10); }
+function equipCardTxt(slot) {
+  const it = player.equip[slot], lab = slot === 'weapon' ? '武器' : '护甲';
+  if (!it) return lab + ' · 空置（去货架挑一件）';
+  return lab + ' [' + RARITIES[it.rarity].name + '] ' + it.name + ' · 装等 ' + it.ilvl + ' · 战力 ' + it.power + ' · ' + itemStatTxt(it);
+}
+function equipSummaryTxt() {
+  const p = player;
+  return '生命 ' + p.maxHp + ' · 攻击 ' + eqNum(p.atk) + ' · 防御 ' + eqNum(p.def) + ' · 暴击 ' + (p.crit * 100).toFixed(1) + '% · 战力 ' + p.power;
+}
+function equipCardHtml(slot) {
+  const it = player.equip[slot], lab = slot === 'weapon' ? '武器' : '护甲';
+  const id = slot === 'weapon' ? 'eqCardWeapon' : 'eqCardArmor';
+  if (!it) return '<div class="eq-card empty" id="' + id + '" data-slot="' + slot + '"><span class="eq-slot">' + lab + '</span> · <span class="eq-empty">空置（去货架挑一件）</span></div>';
+  const R = RARITIES[it.rarity];
+  return '<div class="eq-card" id="' + id + '" data-slot="' + slot + '" style="border-color:' + hexA(R.color, 0.62) + ';background:linear-gradient(180deg, ' + hexA(R.color, 0.13) + ', rgba(12,16,32,.92))">' +
+    '<span class="eq-slot">' + lab + '</span> <b class="eq-name" style="color:' + R.color + '">[' + R.name + '] ' + it.name + '</b> ' +
+    '<span class="eq-meta">· 装等 ' + it.ilvl + ' · 战力 ' + it.power + ' · <span class="eq-stat">' + itemStatTxt(it) + '</span></span></div>';
+}
+function equipBarHTML() {
+  const p = player;
+  const sum = '<div class="eq-sum" id="eqSum"><span>生命 <b>' + p.maxHp + '</b></span> · <span>攻击 <b>' + eqNum(p.atk) + '</b></span> · <span>防御 <b>' + eqNum(p.def) + '</b></span> · <span>暴击 <b>' + (p.crit * 100).toFixed(1) + '%</b></span> · <span class="eq-pow">战力 <b>' + p.power + '</b></span></div>';
+  return '<div class="eq-cards">' + equipCardHtml('weapon') + equipCardHtml('armor') + '</div>' + sum;
+}
 function itemCmpHtml(item) {
   const cur = player.equip[item.slot];
   if (!cur) return '<span class="sc-cmp up">该部位空置 · 可直接装备 ↑</span>';
@@ -4108,6 +4132,7 @@ function renderShop() {
   $('shopTabGear').classList.toggle('sel', shopTab === 'gear');
   $('shopTabSkill').classList.toggle('sel', shopTab === 'skill');
   $('shopTabMove').classList.toggle('sel', shopTab === 'move');
+  const eb = $('shopEquipBar'); if (eb) eb.innerHTML = equipBarHTML();
   $('shopBody').innerHTML = shopTab === 'gear' ? shopGearHTML() : shopTab === 'skill' ? shopSkillHTML() : shopMoveHTML();
   const keysEl = document.querySelector('.shop-keys');
   if (keysEl) keysEl.textContent = shopTab === 'gear' ? 'Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回' : shopTab === 'skill' ? 'Tab/Q/E 切换页签 · 1-3 升级天赋 · 点击「重置」洗点 · B/Esc 返回' : 'Tab/Q/E 切换页签 · 1-4 学习 · B/Esc 返回';
@@ -4394,11 +4419,13 @@ window.__AK__ = {
       upg: player && player.upg ? { atk: player.upg.atk, def: player.upg.def, pot: player.upg.pot } : null,
       gold: player ? player.gold : 0, sp: player ? (player.sp || 0) : 0,
       atk: player ? player.atk : 0, def: player ? player.def : 0, maxHp: player ? player.maxHp : 0, hp: player ? Math.round(player.hp) : 0,
+      stats: player ? { hp: Math.round(player.hp), maxHp: player.maxHp, atk: player.atk, def: player.def, crit: +player.crit.toFixed(4), power: player.power } : null,
+      equipTxt: player ? { weapon: equipCardTxt('weapon'), armor: equipCardTxt('armor'), summary: equipSummaryTxt() } : null,
       potionCd: player ? +player.potionCd.toFixed(2) : 0, lvl: player ? player.lvl : 0,
       equipPow: player ? { weapon: player.equip.weapon ? player.equip.weapon.power : 0, armor: player.equip.armor ? player.equip.armor.power : 0 } : null,
       equip: player ? {
-        weapon: player.equip.weapon ? { name: player.equip.weapon.name, ilvl: player.equip.weapon.ilvl, rarity: player.equip.weapon.rarity, power: player.equip.weapon.power, salvage: salvageGold(player.equip.weapon) } : null,
-        armor: player.equip.armor ? { name: player.equip.armor.name, ilvl: player.equip.armor.ilvl, rarity: player.equip.armor.rarity, power: player.equip.armor.power, salvage: salvageGold(player.equip.armor) } : null,
+        weapon: player.equip.weapon ? { name: player.equip.weapon.name, ilvl: player.equip.weapon.ilvl, rarity: player.equip.weapon.rarity, power: player.equip.weapon.power, atk: player.equip.weapon.atk || 0, def: player.equip.weapon.def || 0, hp: player.equip.weapon.hp || 0, salvage: salvageGold(player.equip.weapon) } : null,
+        armor: player.equip.armor ? { name: player.equip.armor.name, ilvl: player.equip.armor.ilvl, rarity: player.equip.armor.rarity, power: player.equip.armor.power, atk: player.equip.armor.atk || 0, def: player.equip.armor.def || 0, hp: player.equip.armor.hp || 0, salvage: salvageGold(player.equip.armor) } : null,
       } : null,
     };
   },
