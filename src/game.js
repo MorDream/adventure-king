@@ -400,6 +400,37 @@ const RARITIES = [
 ];
 const ARMOR_NAMES = ['粗布衣', '硬皮甲', '锁子甲', '秘银胸甲', '龙鳞战甲'];
 
+// difficulty tiers (see docs/plan-v3.md §1) — normal equals the original balance
+const DIFFS = [
+  { id: 'easy',    name: '简单', color: '#7ee787', cls: 'green',  hp: 0.70, atk: 0.70, def: 0.85, speed: 0.88, atkRate: 0.85, count: 0.75, exp: 0.80, gold: 0.85, gearRate: 0.90, ilvlBonus: 0, recPower: 0.80 },
+  { id: 'normal',  name: '中等', color: '#6cb6ff', cls: 'blue',   hp: 1.00, atk: 1.00, def: 1.00, speed: 1.00, atkRate: 1.00, count: 1.00, exp: 1.00, gold: 1.00, gearRate: 1.00, ilvlBonus: 0, recPower: 1.00 },
+  { id: 'hard',    name: '困难', color: '#ffb86c', cls: 'gold',   hp: 1.35, atk: 1.25, def: 1.10, speed: 1.08, atkRate: 1.12, count: 1.15, exp: 1.25, gold: 1.15, gearRate: 1.10, ilvlBonus: 1, recPower: 1.20 },
+  { id: 'hell',    name: '地狱', color: '#ff6b6b', cls: 'red',    hp: 1.80, atk: 1.55, def: 1.20, speed: 1.16, atkRate: 1.25, count: 1.30, exp: 1.55, gold: 1.35, gearRate: 1.20, ilvlBonus: 1, recPower: 1.45 },
+  { id: 'inferno', name: '炼狱', color: '#c084fc', cls: 'purple', hp: 2.40, atk: 1.95, def: 1.35, speed: 1.24, atkRate: 1.40, count: 1.45, exp: 1.90, gold: 1.60, gearRate: 1.35, ilvlBonus: 2, recPower: 1.80 },
+];
+let selDiff = 'normal';
+function diffById(id) { for (const d of DIFFS) if (d.id === id) return d; return DIFFS[1]; }
+function curDiff() { return diffById(profile ? profile.diff : selDiff); }
+function diffMul(key) { return curDiff()[key]; }
+function diffSummary(d) {
+  if (d.id === 'normal') return '标准体验：怪物与掉落均为 ×1.00（原版数值）';
+  const parts = ['怪物生命 ×' + d.hp.toFixed(2), '攻击 ×' + d.atk.toFixed(2), '防御 ×' + d.def.toFixed(2), '移速 ×' + d.speed.toFixed(2), '攻速 ×' + d.atkRate.toFixed(2), '数量 ×' + d.count.toFixed(2), '升级经验 ×' + d.exp.toFixed(2), '金币 ×' + d.gold.toFixed(2)];
+  if (d.ilvlBonus > 0) parts.push('掉落装等 +' + d.ilvlBonus);
+  return parts.join(' · ');
+}
+function diffShort(d) {
+  if (d.id === 'normal') return '标准数值（怪物与掉落 ×1.00）';
+  const parts = ['怪物生命 ×' + d.hp.toFixed(2), '攻击 ×' + d.atk.toFixed(2), '移速 ×' + d.speed.toFixed(2), '数量 ×' + d.count.toFixed(2), '升级经验 ×' + d.exp.toFixed(2), '金币 ×' + d.gold.toFixed(2)];
+  if (d.ilvlBonus > 0) parts.push('掉落装等 +' + d.ilvlBonus);
+  return parts.join(' · ');
+}
+function diffToastTxt(d) {
+  if (d.id === 'normal') return '⚔ 难度：中等 · 标准数值（怪物与掉落 ×1.00）';
+  const parts = ['怪物生命 ×' + d.hp.toFixed(2), '攻击 ×' + d.atk.toFixed(2), '数量 ×' + d.count.toFixed(2), '升级经验 ×' + d.exp.toFixed(2)];
+  if (d.ilvlBonus > 0) parts.push('掉落装等 +' + d.ilvlBonus);
+  return '⚔ 难度：' + d.name + ' · ' + parts.join(' · ');
+}
+
 // ---------- state ----------
 let state = 'loading';            // loading | title | select | play | pause | shop | dead | victory
 let savedProfile = null;          // profile loaded from localStorage at boot
@@ -448,8 +479,8 @@ function scaleSkill(base, lv) {
 }
 function effSkill(p, idx) { return scaleSkill(idx === 0 ? p.C.s1 : p.C.s2, skillLv(p, idx === 0 ? 's1' : 's2')); }
 
-function newProfile(cls) {
-  return { cls: cls, lvl: 1, exp: 0, gold: 0, sp: 0, skills: { atk: 0, s1: 0, s2: 0 }, spTip: false, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
+function newProfile(cls, diff) {
+  return { cls: cls, diff: diffById(diff || 'normal').id, lvl: 1, exp: 0, gold: 0, sp: 0, skills: { atk: 0, s1: 0, s2: 0 }, spTip: false, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
 }
 function loadSave() {
   try {
@@ -468,11 +499,13 @@ function loadSave() {
     if (!p.skills || typeof p.skills !== 'object') p.skills = { atk: 0, s1: 0, s2: 0 };
     for (const k of TALENT_KEYS) p.skills[k] = clamp(Math.floor(+p.skills[k] || 0), 0, SKILL_MAX);
     if (typeof p.spTip !== 'boolean') p.spTip = false;
+    p.diff = diffById(p.diff).id;
     return p;
   } catch (e) { return null; }
 }
 function saveProfile() {
   if (!profile) return;
+  profile.diff = diffById(profile.diff).id;
   profile.map = curMap;
   if (player) {
     profile.lvl = player.lvl; profile.exp = player.exp || 0; profile.gold = player.gold || 0; profile.sp = player.sp || 0;
@@ -508,7 +541,7 @@ function recalcStats(p, keepHpRatio) {
     p.hp = Math.min(p.maxHp, Math.round(p.hp / oldMax * p.maxHp));
   }
 }
-function expNeed(lv) { return Math.floor(38 * Math.pow(lv, 1.55) + 32); }
+function expNeed(lv) { return Math.floor((38 * Math.pow(lv, 1.55) + 32) * diffMul('exp')); }
 
 function makePlayer(cls, prof) {
   const C = CLASSES[cls];
@@ -653,6 +686,7 @@ function showBossBar(show) {
 // ---------- world ----------
 function buildWorld(mapIdx) {
   const def = MAPS[mapIdx];
+  const D = curDiff();
   const rng = mulberry32(def.seed);
   const worldW = def.worldW;
   const arenaL = worldW - 880, arenaR = worldW - 26;
@@ -697,12 +731,12 @@ function buildWorld(mapIdx) {
     for (const pp of def.pools) { if (r < pp.w) { chosen = pp; break; } r -= pp.w; }
     const lvl = chosen.lv[0] + Math.floor(rng() * (chosen.lv[1] - chosen.lv[0] + 1));
     w.slots.push({ type: chosen.t, x: Math.round(sx), lvl: lvl, mob: null, respawnT: 0, outT: 0, plat: null });
-    sx += def.spawnStep * (0.82 + rng() * 0.4);
+    sx += (def.spawnStep / D.count) * (0.82 + rng() * 0.4);
   }
   // ... then platform guards: a share of the floating platforms gets its own spawn slot
   if (def.platPools && def.platPools.length) {
     const pTotal = def.platPools.reduce((s, pp) => s + pp.w, 0);
-    const chance = def.platMob == null ? 0.5 : def.platMob;
+    const chance = Math.min(0.85, (def.platMob == null ? 0.5 : def.platMob) * D.count);
     for (const pl of w.platforms) {
       if (pl.w < 142) continue;
       if (rng() > chance) continue;
@@ -775,11 +809,12 @@ function buildWorld(mapIdx) {
 
 function makeMob(type, lvl, x, plat) {
   const def = ENEMIES[type];
+  const D = curDiff();
   lvl = Math.max(def.lvl, lvl || def.lvl);
   const dl = lvl - def.lvl;
   const hpScale = def.boss ? 1 + 0.16 * dl : 1 + 0.2 * dl + 0.015 * dl * dl;
-  const hp = Math.round(def.hp * hpScale);
-  const goldMul = 1 + 0.08 * dl;
+  const hp = Math.round(def.hp * hpScale * D.hp);
+  const goldMul = (1 + 0.08 * dl) * D.gold;
   const h = def.h;
   // platform guards live on top of their platform: gy is the floor they stand on,
   // boundL/boundR keep them from walking (or being knocked) off the edge
@@ -787,10 +822,10 @@ function makeMob(type, lvl, x, plat) {
   return {
     uid: ++uidSeq, type: type, def: def, name: def.name, lvl: lvl, x: x, y: gy, gy: gy, vx: 0, vy: 0, face: -1,
     w: Math.round(h * 0.5), h: Math.round(h * 0.95), dispH: h,
-    hp: hp, maxHp: hp, atk: Math.round(def.atk * (1 + 0.13 * dl)), defStat: Math.round(def.def * (1 + 0.12 * dl)), speed: def.speed,
+    hp: hp, maxHp: hp, atk: Math.round(def.atk * (1 + 0.13 * dl) * D.atk), defStat: Math.round(def.def * (1 + 0.12 * dl) * D.def), speed: def.speed * D.speed,
     exp: Math.round(def.exp * (1 + 0.16 * dl)), gold: [Math.round(def.gold[0] * goldMul), Math.round(def.gold[1] * goldMul)],
     state: 'idle', stateT: 0, animT: Math.random() * 2, atkCd: rand(0.3, 0.9), aggroed: false, homeX: x, alertT: 0,
-    aggroR: def.aggro, aggroY: plat ? AGGRO_Y_PLAT : AGGRO_Y, range: def.range, windup: def.windup, recover: def.recover,
+    aggroR: def.aggro, aggroY: plat ? AGGRO_Y_PLAT : AGGRO_Y, range: def.range, windup: def.windup / D.atkRate, recover: def.recover / D.atkRate, cdMul: 1 / D.atkRate,
     boss: !!def.boss, elite: !!def.elite, ranged: !!def.ranged, kind: def.kind || 'melee',
     plat: plat || null, boundL: plat ? Math.round(plat.x + 16) : 24, boundR: plat ? Math.round(plat.x + plat.w - 16) : 1e9,
     hitFlash: 0, dieT: 0, dead: false, hitDone: false, hitBy: [], slot: null,
@@ -845,12 +880,13 @@ function spawnDrops(m) {
   const healChance = m.boss ? 1 : m.elite ? 0.7 : 0.15;
   if (Math.random() < healChance) world.pickups.push({ kind: 'heal', x: cx + rand(-10, 10), y: cy, vx: rand(-2, 2), vy: -6, val: m.boss ? 0.35 : 0.2, life: 24, t: 0 });
   if (m.boss) world.pickups.push({ kind: 'heal', x: cx + rand(-24, 24), y: cy, vx: rand(-2.5, 2.5), vy: -7, val: 0.2, life: 24, t: 0 });
-  // equipment
-  const chance = m.boss ? 1 : m.elite ? 1 : 0.11;
+  // equipment (difficulty scales the drop rate for normal mobs and the item level for every drop)
+  const DG = curDiff();
+  const chance = m.boss ? 1 : m.elite ? 1 : 0.11 * DG.gearRate;
   if (Math.random() < chance) {
     const rolls = m.boss ? 2 : 1;
     for (let i = 0; i < rolls; i++) {
-      const item = rollEquip(m.lvl + (m.boss ? 1 : 0), m.def.equipBoost || 0, profile.cls);
+      const item = rollEquip(m.lvl + (m.boss ? 1 : 0) + DG.ilvlBonus, m.def.equipBoost || 0, profile.cls);
       world.pickups.push({ kind: 'equip', item: item, x: cx + rand(-20, 20), y: cy, vx: rand(-3, 3), vy: rand(-8, -4.5), life: 30, t: 0 });
     }
   }
@@ -1112,7 +1148,8 @@ function triggerBoss() {
   const b = world.boss;
   if (!b || b.dead || world.bossTriggered) return;
   world.bossTriggered = true; world.arenaLock = true;
-  b.bossActive = true; b.aggroed = true; b.state = 'idle'; b.action = null; b.actionT = 0; b.meleeCd = 0.6; b.castCd = 2.6; b.chargeCd = 5.2;
+  const cm = b.cdMul || 1;
+  b.bossActive = true; b.aggroed = true; b.state = 'idle'; b.action = null; b.actionT = 0; b.meleeCd = 0.6 * cm; b.castCd = 2.6 * cm; b.chargeCd = 5.2 * cm;
   if (player.x < world.arenaL + 30) player.x = world.arenaL + 30;
   showBossBar(true);
   SFX.bossRoar(); shakeAdd(12); whiteFlash = 0.22;
@@ -1147,7 +1184,7 @@ function updateBoss(m, dt, f) {
         shakeAdd(10); SFX.bossSlam();
         burst(cx, GROUND_Y - 12, 16, ['#e8d8b8', '#c9b592', '#fff1c9'], 4.5, { up: -2.6, g: 0.2, size: 6 });
       }
-      if (m.actionT >= m.windup + 0.55) { m.action = null; m.meleeCd = enr ? 0.65 : 1.05; m.state = 'idle'; }
+      if (m.actionT >= m.windup + 0.55) { m.action = null; m.meleeCd = (enr ? 0.65 : 1.05) * (m.cdMul || 1); m.state = 'idle'; }
       return;
     }
     if (m.action === 'cast') {
@@ -1157,7 +1194,7 @@ function updateBoss(m, dt, f) {
         fireOrbFan(m, m.x + m.face * 20, m.y - m.h * 0.55, n, 0.19, m.atk * (m.def.orbDmg || 0.8), m.def.orbSpeed || 4.6, m.def.orbColor || '#ffb86c', m.def.orbFx || m.def.fx);
         SFX.cast(); shakeAdd(4);
       }
-      if (m.actionT >= m.windup + 0.6) { m.action = null; m.castCd = enr ? 2.7 : 4.2; m.state = 'idle'; }
+      if (m.actionT >= m.windup + 0.6) { m.action = null; m.castCd = (enr ? 2.7 : 4.2) * (m.cdMul || 1); m.state = 'idle'; }
       return;
     }
     if (m.action === 'charge') {
@@ -1175,11 +1212,11 @@ function updateBoss(m, dt, f) {
           shakeAdd(9); SFX.bossSlam();
           burst(m.x + m.face * 40, GROUND_Y - 16, 14, ['#e8d8b8', '#c9b592', '#fff1c9'], 4.5, { up: -2.6, g: 0.2, size: 6 });
           if (!m.actHit && Math.abs((m.x + m.face * 60) - p.x) < 80 && Math.abs(p.y - m.y) < 110) { m.actHit = true; hurtPlayer(m.atk * 0.9, m.face, m.def.fx); }
-          m.action = null; m.chargeCd = enr ? 5.0 : 8.0; m.state = 'idle';
+          m.action = null; m.chargeCd = (enr ? 5.0 : 8.0) * (m.cdMul || 1); m.state = 'idle';
         }
         return;
       }
-      m.action = null; m.chargeCd = enr ? 5.2 : 8.5; m.state = 'idle';
+      m.action = null; m.chargeCd = (enr ? 5.2 : 8.5) * (m.cdMul || 1); m.state = 'idle';
       return;
     }
   }
@@ -1247,7 +1284,7 @@ function updateMob(m, dt, f) {
   if (m.aggroed && Math.abs(m.x - m.homeX) > 540 && adx > 400) m.aggroed = false;
   if (!m.aggroed) {
     m.face = m.homeX >= m.x ? 1 : -1;
-    if (Math.abs(m.x - m.homeX) > 10) { m.x += Math.sign(m.homeX - m.x) * m.def.speed * 0.55 * f; m.state = 'run'; }
+    if (Math.abs(m.x - m.homeX) > 10) { m.x += Math.sign(m.homeX - m.x) * m.speed * 0.55 * f; m.state = 'run'; }
     else { m.state = 'idle'; if (m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.45 * dt); }
     m.x = clampMobX(m, m.x);
     return;
@@ -1256,14 +1293,14 @@ function updateMob(m, dt, f) {
     m.face = dir;
     const kmin = m.def.keepMin || 180, kmax = m.def.keepMax || 300;
     const canStepBack = m.x - dir * 30 > m.boundL + 2 && (!world.arenaLock || (m.x > world.arenaL + 70 && m.x < world.arenaR - 20));
-    if (adx < kmin && canStepBack) { m.x -= dir * m.def.speed * f; m.state = 'run'; }
-    else if (adx > kmax) { m.x += dir * m.def.speed * f; m.state = 'run'; }
+    if (adx < kmin && canStepBack) { m.x -= dir * m.speed * f; m.state = 'run'; }
+    else if (adx > kmax) { m.x += dir * m.speed * f; m.state = 'run'; }
     else { m.state = 'idle'; }
     if (m.atkCd <= 0 && adx < m.range + 40 && dy < (m.plat ? 320 : 170)) startMobAttack(m);
   } else {
     m.face = dir;
     const stopDist = m.range * 0.8;
-    if (adx > stopDist) { m.x += dir * m.def.speed * f; m.state = 'run'; }
+    if (adx > stopDist) { m.x += dir * m.speed * f; m.state = 'run'; }
     else m.state = 'idle';
     if (m.atkCd <= 0 && adx <= m.range && dy < (m.plat ? 88 : 96)) startMobAttack(m, dir);
   }
@@ -1797,6 +1834,8 @@ function enterMap(idx, opts) {
   const def = MAPS[idx];
   toast('【' + def.name + '】' + def.sub + ' · 推荐 ' + def.tag, 'gold');
   if (def.hazard) toast(def.hazard, 'red');
+  const DD = curDiff();
+  toast(diffToastTxt(DD), DD.cls);
   const pr = $('hudPrompt'); if (pr) { pr.innerHTML = ''; }
   profile.map = idx;
   saveProfile();
@@ -1813,7 +1852,7 @@ function nextMap() {
 }
 
 function startNewGame(cls) {
-  profile = newProfile(cls);
+  profile = newProfile(cls, selDiff);
   player = makePlayer(cls, profile);
   state = 'play';
   applyClassHud();
@@ -1831,6 +1870,7 @@ function continueGame() {
   applyClassHud();
   $('hud').classList.remove('hidden');
   showScreen(null);
+  selDiff = diffById(profile.diff).id;
   const m = clamp(profile.map || 0, 0, LAST_MAP);
   const keepHp = profile.hp;
   enterMap(m, { keepPlayer: true, restoreHp: keepHp });
@@ -1891,6 +1931,7 @@ function fillPausePanel() {
   const block = shopBlockReason();
   if (sBtn) { sBtn.classList.toggle('disabled', !!block); sBtn.textContent = block ? '🏪 商店（战斗中不可用）' : '🏪 商店'; }
   if (sHint) { sHint.textContent = block ? '⚔ ' + block + '（脱战后可打开）' : '脱战状态：可打开商店购买装备与永久强化'; sHint.className = 'shop-hint' + (block ? ' busy' : ''); }
+  renderPauseDiff();
 }
 function showVictory() {
   if (state !== 'play') return;
@@ -1902,6 +1943,8 @@ function showVictory() {
   $('vicPower').textContent = p.power;
   $('vicTime').textContent = fmtTime(profile.time || 0);
   $('vicKills').textContent = profile.kills || 0;
+  const DV = curDiff();
+  if ($('vicDiff')) { $('vicDiff').textContent = DV.name; $('vicDiff').style.color = DV.color; }
   showScreen('ovVictory');
   SFX.levelup();
   whiteFlash = 0.5;
@@ -3138,7 +3181,8 @@ function syncHUD(dt) {
   setText('hudPower', String(p.power));
   setText('hudGold', String(p.gold));
   setText('hudSp', String(p.sp || 0));
-  setText('hudMap', MAPS[curMap].name + ' · ' + MAPS[curMap].tag);
+  { const Dm = curDiff(); const mapHtml = MAPS[curMap].name + ' · ' + MAPS[curMap].tag + ' <span class="dtag" style="color:' + Dm.color + ';border-color:' + Dm.color + '">' + Dm.name + '</span>';
+    if (hudCache._mapHtml !== mapHtml) { hudCache._mapHtml = mapHtml; const me = $('hudMap'); if (me) me.innerHTML = mapHtml; } }
   // affliction chips under the HP/EXP bars
   let stHtml = '';
   if (p.burnT > 0) stHtml += '<span class="st-chip burn">🔥 灼烧 ' + p.burnT.toFixed(1) + 's</span>';
@@ -3214,10 +3258,11 @@ function showScreen(id) {
 function showTitle() {
   state = 'title'; profile = null; world = null; player = null; modalReturn = null;
   savedProfile = loadSave();
+  if (savedProfile) selDiff = diffById(savedProfile.diff).id;
   const bc = $('btnContinue');
   if (savedProfile) {
     bc.classList.remove('hidden');
-    bc.textContent = '继续冒险 · ' + CLASSES[savedProfile.cls].name + ' Lv.' + savedProfile.lvl;
+    bc.textContent = '继续冒险 · ' + CLASSES[savedProfile.cls].name + ' Lv.' + savedProfile.lvl + ' · ' + diffById(savedProfile.diff).name;
   } else bc.classList.add('hidden');
   const bs = $('btnStart');
   bs.textContent = savedProfile ? '开始新游戏' : '开始游戏';
@@ -3228,6 +3273,84 @@ function showTitle() {
 let selCls = 'warrior';
 let selPreviews = [];
 function statPct(v, max) { return Math.round(clamp(v / max * 100, 8, 100)); }
+// difficulty pickers (select screen + pause panel)
+function renderDiffOpts(wrap, curId) {
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  DIFFS.forEach((d) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'diff-btn' + (d.id === curId ? ' sel' : '');
+    b.dataset.diff = d.id;
+    b.style.setProperty('--dc', d.color);
+    b.textContent = d.name;
+    wrap.appendChild(b);
+  });
+}
+function updateSelectDiff() {
+  const d = diffById(selDiff);
+  renderDiffOpts($('diffOpts'), d.id);
+  const el = $('diffDesc');
+  if (el) { el.textContent = d.name + '：' + diffSummary(d); el.style.color = d.color; }
+}
+function setSelDiff(id) {
+  selDiff = diffById(id).id;
+  SFX.click();
+  updateSelectDiff();
+}
+function stepSelDiff(dir) {
+  let i = DIFFS.findIndex((d) => d.id === selDiff); if (i < 0) i = 1;
+  i = (i + dir + DIFFS.length) % DIFFS.length;
+  setSelDiff(DIFFS[i].id);
+}
+function diffSwitchBlock() {
+  const b = world && world.boss;
+  if (!world || !player) return '当前无法切换难度';
+  if (world.arenaLock || (b && b.bossActive && !b.dead && b.state !== 'die')) return '首领战斗中无法切换难度';
+  return '';
+}
+function renderPauseDiff() {
+  const wrap = $('pauseDiffOpts'); if (!wrap) return;
+  const cur = curDiff();
+  renderDiffOpts(wrap, cur.id);
+  const blk = diffSwitchBlock();
+  const hint = $('pauseDiffHint');
+  if (hint) {
+    hint.textContent = blk ? ('⚠ ' + blk) : ('当前：' + cur.name + ' · ' + diffSummary(cur) + ' · 点击切换后当前地图按新难度重建（保留等级/装备/金币/已通关进度）');
+    hint.className = 'pd-hint' + (blk ? ' busy' : '');
+  }
+}
+function changeDiff(id) {
+  const d = diffById(id);
+  if (profile) profile.diff = d.id;
+  saveProfile();
+  if (!player || !world) { selDiff = d.id; return d; }
+  const ratio = clamp(player.hp / Math.max(1, player.maxHp), 0.01, 1);
+  if (state === 'pause' || state === 'play') {
+    state = 'play';
+    showScreen(null);
+    enterMap(curMap, { keepPlayer: true });
+    player.hp = clamp(Math.round(player.maxHp * ratio), 1, player.maxHp);
+    player.invuln = 1.6;
+    toast('⚔ 难度已切换为「' + d.name + '」· ' + diffShort(d), d.cls);
+    saveProfile();
+  }
+  return d;
+}
+function tryPauseDiff(id) {
+  if (state !== 'pause') return;
+  const d = diffById(id);
+  if (!profile || d.id === profile.diff) return;
+  const blk = diffSwitchBlock();
+  if (blk) {
+    SFX.no();
+    const hint = $('pauseDiffHint');
+    if (hint) { hint.textContent = '⚠ ' + blk; hint.className = 'pd-hint busy flash'; hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash'); }
+    return;
+  }
+  SFX.click();
+  changeDiff(d.id);
+}
 function buildClassCards() {
   const grid = $('clsGrid'); if (!grid) return;
   grid.innerHTML = ''; selPreviews = [];
@@ -3278,6 +3401,7 @@ function showSelect() {
   if (!selPreviews.length) buildClassCards();
   if (!CLASSES[selCls]) selCls = CLASS_ORDER[0];
   selectClassCard(selCls);
+  updateSelectDiff();
   showScreen('ovSelect');
   SFX.click();
 }
@@ -3615,6 +3739,8 @@ function onKeyDown(code) {
   if (state === 'select') {
     if (code === 'Escape') showTitle();
     else if (code === 'Enter' || code === 'Space') pickClass(selCls);
+    else if (code === 'KeyQ') stepSelDiff(-1);
+    else if (code === 'KeyE') stepSelDiff(1);
     else if (code.indexOf('Digit') === 0 || code.indexOf('Numpad') === 0) {
       const d = code.charAt(code.length - 1);
       const idx = d === '0' ? 9 : (parseInt(d, 10) - 1);
@@ -3660,6 +3786,16 @@ function bindUI() {
   $('btnSelectBack').onclick = () => { SFX.click(); showTitle(); };
   buildClassCards();
   selectClassCard(selCls);
+  const db = $('diffOpts');
+  if (db) db.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-diff]') : null;
+    if (el && state === 'select') setSelDiff(el.getAttribute('data-diff'));
+  });
+  const pdb = $('pauseDiffOpts');
+  if (pdb) pdb.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-diff]') : null;
+    if (el) tryPauseDiff(el.getAttribute('data-diff'));
+  });
   $('btnPickClass').onclick = () => { if (state === 'select') pickClass(selCls); };
   $('btnResume').onclick = () => resumeGame();
   $('btnPauseShop').onclick = () => { if (state === 'pause') tryOpenShop(true); };
@@ -3734,13 +3870,13 @@ function boot() {
 
 // debug / automation hook (used by headless screenshots & tests)
 window.__AK__ = {
-  start(cls) { savedProfile = null; showSelect(); startNewGame(cls); },
+  start(cls, diff) { savedProfile = null; showSelect(); if (diff) { selDiff = diffById(diff).id; updateSelectDiff(); } startNewGame(cls); },
   select(cls) { if (state === 'select') { selectClassCard(cls); } return selCls; },
   clsList() { return CLASS_ORDER.slice(); },
   warp(mapIdx) { if (state === 'play') { enterMap(clamp(mapIdx, 0, LAST_MAP), { keepPlayer: true }); } },
   warpX(x) { if (state === 'play' && player) { player.x = x; camX = clamp(x - W * 0.42, 0, world.worldW - W); } },
   god(on) { window.__AK_GOD__ = !!on; },
-  state() { return { state: state, cls: profile && profile.cls, lvl: player && player.lvl, exp: player && player.exp, sp: player && player.sp, hp: player && Math.round(player.hp), maxHp: player && player.maxHp, burn: player ? +(player.burnT || 0).toFixed(2) : 0, slow: player ? +(player.slowT || 0).toFixed(2) : 0, freeze: player ? +(player.freezeT || 0).toFixed(2) : 0, freezeImm: player ? +(player.freezeImmT || 0).toFixed(2) : 0, poison: player ? (player.poisonStacks || 0) : 0, poisonT: player ? +(player.poisonT || 0).toFixed(2) : 0, atk: player && player.atk, power: player && player.power, gold: player && player.gold, map: curMap, px: player && Math.round(player.x), enemies: world ? world.mobs.filter((m) => !m.dead).length : 0, bossActive: !!(world && world.boss && world.boss.bossActive), bossHp: world && world.boss ? world.boss.hp : -1, cleared: profile && profile.cleared, kills: profile && profile.kills, buff: player && player.buffT > 0, cast: player && player.castKind, zones: world ? world.zones.length : 0, invuln: player && player.invuln > 0 }; },
+  state() { return { state: state, diff: curDiff().id, cls: profile && profile.cls, lvl: player && player.lvl, exp: player && player.exp, sp: player && player.sp, hp: player && Math.round(player.hp), maxHp: player && player.maxHp, burn: player ? +(player.burnT || 0).toFixed(2) : 0, slow: player ? +(player.slowT || 0).toFixed(2) : 0, freeze: player ? +(player.freezeT || 0).toFixed(2) : 0, freezeImm: player ? +(player.freezeImmT || 0).toFixed(2) : 0, poison: player ? (player.poisonStacks || 0) : 0, poisonT: player ? +(player.poisonT || 0).toFixed(2) : 0, atk: player && player.atk, power: player && player.power, gold: player && player.gold, map: curMap, px: player && Math.round(player.x), enemies: world ? world.mobs.filter((m) => !m.dead).length : 0, bossActive: !!(world && world.boss && world.boss.bossActive), bossHp: world && world.boss ? world.boss.hp : -1, cleared: profile && profile.cleared, kills: profile && profile.kills, buff: player && player.buffT > 0, cast: player && player.castKind, zones: world ? world.zones.length : 0, invuln: player && player.invuln > 0 }; },
   level(n) { if (player) { player.lvl = Math.max(1, n | 0); recalcStats(player, false); player.hp = player.maxHp; } },
   equip(ilvl, boost) { if (player) equipItem(rollEquip(ilvl || 5, boost || 0, profile.cls)); },
   dmg(n) { if (player && state === 'play') hurtPlayer(n || 30, 1); },
@@ -3776,6 +3912,19 @@ window.__AK__ = {
       } : null,
     };
   },
+  diffInfo() {
+    const d = curDiff();
+    const brief = (x) => ({ id: x.id, name: x.name, color: x.color, hp: x.hp, atk: x.atk, def: x.def, speed: x.speed, atkRate: x.atkRate, count: x.count, exp: x.exp, gold: x.gold, gearRate: x.gearRate, ilvlBonus: x.ilvlBonus, recPower: x.recPower });
+    return Object.assign(brief(d), { sel: selDiff, profile: profile ? profile.diff : null, saved: savedProfile ? savedProfile.diff : null,
+      expNeed: player ? expNeed(player.lvl) : null, lvl: player ? player.lvl : 0, table: DIFFS.map(brief) });
+  },
+  setDiff(id) {
+    const d = diffById(id);
+    selDiff = d.id;
+    if (profile && player && world && (state === 'play' || state === 'pause')) changeDiff(d.id);
+    else if (profile) { profile.diff = d.id; saveProfile(); }
+    return this.diffInfo();
+  },
   setGold(n) { if (player) { player.gold = Math.max(0, n | 0); if (profile) profile.gold = player.gold; } },
   setHp(n) { if (player) player.hp = clamp(n, 1, player.maxHp); },
   fx(name, raw, which) { const d = ENEMIES[name]; if (!d) return null; applyStatus(which === 'orb' ? (d.orbFx || d.fx) : (d.fx || d.orbFx), raw || 50); return this.statusInfo(); },
@@ -3803,13 +3952,14 @@ window.__AK__ = {
       atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(3), +(+p.skillCd[1]).toFixed(3)], buffT: +(p.buffT || 0).toFixed(2), buffAtk: +(p.buffAtk || 0).toFixed(3),
       s1: brief(effSkill(p, 0)), s2: brief(effSkill(p, 1)), spent: inv, resetCost: resetCost(p), resetRefund: inv, charges: [0, 1].map((i) => nextSkillCost(skillLv(p, i === 0 ? 's1' : 's2'))), atkCost: nextSkillCost(skillLv(p, 'atk')) };
   },
-  mobList() { return world ? world.mobs.map((m) => ({ fx: m.def.fx || null, orbFx: m.def.orbFx || null, t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive })) : []; },
+  mobList() { return world ? world.mobs.map((m) => ({ fx: m.def.fx || null, orbFx: m.def.orbFx || null, t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), maxHp: m.maxHp, atk: m.atk, def: m.defStat, spd: +m.speed.toFixed(3), wu: +m.windup.toFixed(3), rc: +m.recover.toFixed(3), gold: m.gold.slice(), exp: m.exp, st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive })) : []; },
+  pickupList() { return world ? world.pickups.map((pk) => ({ kind: pk.kind, val: pk.val || 0, plat: !!pk.plat, slot: pk.item ? pk.item.slot : null, ilvl: pk.item ? pk.item.ilvl : 0, rarity: pk.item ? pk.item.rarity : -1 })) : []; },
   slotList() { return world ? world.slots.map((s) => ({ x: Math.round(s.x), t: s.type, plat: !!s.plat, mob: !!(s.mob && !s.mob.dead), rt: +s.respawnT.toFixed(2), outT: +s.outT.toFixed(2), inView: slotInView(s) })) : []; },
   dbg() {
     const b = world && world.boss, p = player;
     return { gt: gt, camX: camX, shake: shake, tf: world ? world.time : -1, time: world ? world.time : -1,
       p: p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, hp: p.hp, state: p.state, dashT: p.dashT, atkCd: p.atkCd, stateT: p.stateT, onGround: p.onGround, dropT: p.dropT, face: p.face, potCd: p.potionCd, slowT: p.slowT, freezeT: p.freezeT, freezeImmT: p.freezeImmT, burnT: p.burnT, poisonStacks: p.poisonStacks } : null,
-      b: b ? { x: b.x, y: b.y, vx: b.vx, vy: b.vy, hp: b.hp, state: b.state, action: b.action, actionT: b.actionT, face: b.face, meleeCd: b.meleeCd, castCd: b.castCd, chargeCd: b.chargeCd, animT: b.animT, dispH: b.dispH, h: b.h, w: b.w } : null,
+      b: b ? { x: b.x, y: b.y, vx: b.vx, vy: b.vy, hp: b.hp, state: b.state, action: b.action, actionT: b.actionT, face: b.face, meleeCd: b.meleeCd, castCd: b.castCd, chargeCd: b.chargeCd, cdMul: b.cdMul, animT: b.animT, dispH: b.dispH, h: b.h, w: b.w } : null,
       shots: world ? world.shots.length : 0, particles: world ? world.particles.length : 0 };
   },
 };
