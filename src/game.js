@@ -378,35 +378,35 @@ function classAtkMul(p, m) {
 const ENEMIES = {
   slime: { sprite: 'slime', name: '史莱姆', lvl: 1, hp: 38, atk: 7, def: 1, speed: 1.55, exp: 16, gold: [2, 5], range: 46, aggro: 230, windup: 0.42, recover: 0.9, h: 50, kind: 'hop' },
   goblin: { sprite: 'goblin', name: '哥布林', lvl: 2, hp: 52, atk: 10, def: 2, speed: 2.35, exp: 24, gold: [3, 7], range: 62, aggro: 275, windup: 0.42, recover: 0.95, h: 92 },
-  goblin_chief: { sprite: 'goblin_chief', name: '哥布林首领', lvl: 4, hp: 215, atk: 18, def: 5, speed: 2.35, exp: 95, gold: [18, 28], range: 88, aggro: 9999, windup: 0.5, recover: 0.8, h: 140, boss: true, equipBoost: 1, title: '平原一霸' },
+  goblin_chief: { sprite: 'goblin_chief', name: '哥布林首领', lvl: 4, hp: 300, atk: 22, def: 6, speed: 2.6, exp: 95, gold: [18, 28], range: 88, aggro: 9999, windup: 0.5, recover: 0.8, h: 140, boss: true, equipBoost: 1, moves: ['slam', 'summon'], summon: { type: 'slime', n: 2 }, title: '平原一霸' },
   bandit: { sprite: 'bandit', name: '森林山贼', lvl: 4, hp: 88, atk: 17, def: 4, speed: 3.0, exp: 46, gold: [6, 12], range: 66, aggro: 320, windup: 0.36, recover: 0.85, h: 100 },
   dark_goblin: { sprite: 'dark_goblin', name: '暗林哥布林', lvl: 4, hp: 76, atk: 16, def: 3, speed: 2.9, exp: 42, gold: [6, 11], range: 62, aggro: 300, windup: 0.38, recover: 0.8, h: 92 },
-  bandit_chief: { sprite: 'bandit_chief', name: '山贼头目', lvl: 7, hp: 580, atk: 29, def: 8, speed: 3.15, exp: 240, gold: [45, 65], range: 92, aggro: 9999, windup: 0.4, recover: 0.65, h: 150, boss: true, equipBoost: 2, canCharge: true, title: '森林掠夺者' },
+  bandit_chief: { sprite: 'bandit_chief', name: '山贼头目', lvl: 7, hp: 820, atk: 36, def: 10, speed: 3.3, exp: 240, gold: [45, 65], range: 92, aggro: 9999, windup: 0.4, recover: 0.65, h: 150, boss: true, equipBoost: 2, canCharge: true, moves: ['dash2', 'slam'], title: '森林掠夺者' },
   reaper2: { sprite: 'reaper2', name: '幽冥术士', lvl: 7, hp: 132, atk: 22, def: 4, speed: 1.8, exp: 84, gold: [10, 17], range: 300, keepMin: 180, keepMax: 300, aggro: 370, windup: 0.62, recover: 1.45, h: 96, ranged: true, kind: 'ranged', fan: 1, orbColor: '#8dff9e', orbSpeed: 4.3, orbDmg: 0.85 },
   orc: { sprite: 'orc', name: '兽人战士', lvl: 8, hp: 235, atk: 28, def: 7, speed: 1.85, exp: 112, gold: [13, 21], range: 76, aggro: 285, windup: 0.55, recover: 1.0, h: 104 },
-  reaper_lord: { sprite: 'reaper3', name: '亡灵领主', lvl: 10, hp: 720, atk: 35, def: 8, speed: 1.95, exp: 500, gold: [70, 100], range: 340, keepMin: 190, keepMax: 310, aggro: 9999, windup: 0.66, recover: 1.0, h: 160, ranged: true, kind: 'ranged', boss: true, equipBoost: 2, fan: 3, orbColor: '#ff7a7a', orbSpeed: 4.2, orbDmg: 0.8, title: '矿洞深处的亡者' },
+  reaper_lord: { sprite: 'reaper3', name: '亡灵领主', lvl: 10, hp: 1050, atk: 42, def: 10, speed: 2.15, exp: 500, gold: [70, 100], range: 340, keepMin: 190, keepMax: 310, aggro: 9999, windup: 0.66, recover: 1.0, h: 160, ranged: true, kind: 'ranged', boss: true, equipBoost: 2, canCast: true, moves: ['ring', 'rain'], fan: 3, orbColor: '#ff7a7a', orbSpeed: 4.2, orbDmg: 0.8, title: '矿洞深处的亡者' },
   fallen_priest: { sprite: 'fallen_priest', name: '堕落祭司', lvl: 11, hp: 270, atk: 34, def: 8, speed: 2.0, exp: 190, gold: [20, 32], range: 310, keepMin: 190, keepMax: 310, aggro: 380, windup: 0.6, recover: 1.3, h: 98, ranged: true, kind: 'ranged', fan: 1, orbColor: '#ff8fb0', orbSpeed: 4.7, orbDmg: 0.85 },
   orc_guard: { sprite: 'orc_guard', name: '魔王亲卫', lvl: 12, hp: 380, atk: 39, def: 10, speed: 2.3, exp: 215, gold: [24, 36], range: 80, aggro: 310, windup: 0.5, recover: 0.9, h: 104 },
   ogre: { sprite: 'ogre', name: '食人魔', lvl: 13, hp: 920, atk: 45, def: 11, speed: 1.9, exp: 430, gold: [50, 80], range: 94, aggro: 320, windup: 0.62, recover: 1.0, h: 124, elite: true, equipBoost: 1 },
-  angel_king: { sprite: 'angel3', name: '堕落天使王', lvl: 15, hp: 2900, atk: 48, def: 13, speed: 2.55, exp: 1400, gold: [220, 320], range: 122, aggro: 9999, windup: 0.58, recover: 0.7, h: 200, boss: true, equipBoost: 3, canCharge: true, canCast: true, fan: 5, orbColor: '#ffb86c', orbSpeed: 5.0, orbDmg: 0.8, title: '深渊的统治者' },
+  angel_king: { sprite: 'angel3', name: '堕落天使王', lvl: 15, hp: 3400, atk: 56, def: 15, speed: 2.65, exp: 1400, gold: [220, 320], range: 122, aggro: 9999, windup: 0.58, recover: 0.7, h: 200, boss: true, equipBoost: 3, canCharge: true, canCast: true, moves: ['dash2', 'ring', 'rain'], fan: 5, orbColor: '#ffb86c', orbSpeed: 5.0, orbDmg: 0.8, title: '深渊的统治者' },
   // ---- lava rift ----
   fire_bat: { sprite: 'fire_bat', name: '烈焰蝠', lvl: 16, hp: 300, atk: 34, def: 9, speed: 3.3, exp: 230, gold: [26, 40], range: 58, aggro: 340, windup: 0.34, recover: 0.8, h: 78, kind: 'hop' , fx: { burn: 0.20, burnDur: 3 } },
   lava_slime: { sprite: 'lava_slime', name: '熔岩史莱姆', lvl: 16, hp: 340, atk: 32, def: 10, speed: 1.75, exp: 240, gold: [26, 40], range: 52, aggro: 280, windup: 0.45, recover: 0.9, h: 64, kind: 'hop' , fx: { burn: 0.20, burnDur: 3 } },
   magma_knight: { sprite: 'ink_knight', name: '黑曜石骑士', lvl: 17, hp: 560, atk: 40, def: 15, speed: 2.75, exp: 310, gold: [34, 52], range: 84, aggro: 330, windup: 0.46, recover: 0.82, h: 112 , fx: { burn: 0.20, burnDur: 3 } },
   flame_acolyte: { sprite: 'flame_mage', name: '炎术士', lvl: 18, hp: 360, atk: 40, def: 10, speed: 2.1, exp: 330, gold: [34, 52], range: 320, keepMin: 190, keepMax: 310, aggro: 390, windup: 0.58, recover: 1.25, h: 104, ranged: true, kind: 'ranged', fan: 2, orbColor: '#ff9a4d', orbSpeed: 4.9, orbDmg: 0.8 , fx: { burn: 0.15, burnDur: 3 } },
-  lava_beast: { sprite: 'magma_ogre', name: '熔岩巨兽', lvl: 20, hp: 3200, atk: 58, def: 17, speed: 2.5, exp: 1200, gold: [180, 260], range: 128, aggro: 9999, windup: 0.62, recover: 0.72, h: 176, boss: true, equipBoost: 3, canCharge: true, title: '火山深处的暴君' , fx: { burn: 0.20, burnDur: 3 } },
+  lava_beast: { sprite: 'magma_ogre', name: '熔岩巨兽', lvl: 20, hp: 4500, atk: 70, def: 20, speed: 2.6, exp: 1200, gold: [180, 260], range: 128, aggro: 9999, windup: 0.62, recover: 0.72, h: 176, boss: true, equipBoost: 3, canCharge: true, moves: ['slam', 'dash2'], title: '火山深处的暴君' , fx: { burn: 0.20, burnDur: 3 } },
   // ---- frozen tundra ----
   snow_wolf: { sprite: 'snow_wolf', name: '冰原雪狼', lvl: 20, hp: 520, atk: 48, def: 12, speed: 4.1, exp: 420, gold: [40, 60], range: 70, aggro: 360, windup: 0.32, recover: 0.72, h: 96 , fx: { slow: 0.35, slowDur: 2.5 } },
   frost_goblin: { sprite: 'frost_goblin', name: '霜冻哥布林', lvl: 20, hp: 480, atk: 46, def: 11, speed: 3.0, exp: 400, gold: [40, 58], range: 66, aggro: 320, windup: 0.36, recover: 0.78, h: 96 , fx: { slow: 0.35, slowDur: 2.5 } },
   frost_slime: { sprite: 'frost_slime', name: '寒冰史莱姆', lvl: 21, hp: 560, atk: 46, def: 13, speed: 1.8, exp: 430, gold: [42, 62], range: 54, aggro: 290, windup: 0.44, recover: 0.9, h: 66, kind: 'hop' , fx: { slow: 0.35, slowDur: 2.5 } },
   frost_warlock: { sprite: 'frost_warlock', name: '冰霜术士', lvl: 22, hp: 500, atk: 52, def: 12, speed: 2.0, exp: 520, gold: [48, 70], range: 330, keepMin: 200, keepMax: 320, aggro: 400, windup: 0.6, recover: 1.25, h: 104, ranged: true, kind: 'ranged', fan: 2, orbColor: '#8fd8ff', orbSpeed: 5.0, orbDmg: 0.8 , fx: { slow: 0.35, slowDur: 2.5 } },
-  frost_queen: { sprite: 'frost_angel', name: '霜之女王', lvl: 25, hp: 4200, atk: 64, def: 19, speed: 2.6, exp: 1600, gold: [240, 340], range: 130, aggro: 9999, windup: 0.56, recover: 0.68, h: 208, boss: true, equipBoost: 3, canCharge: true, canCast: true, fan: 5, orbColor: '#9fe2ff', orbSpeed: 5.2, orbDmg: 0.8, title: '永冻荒原的主宰' , fx: { slow: 0.35, slowDur: 2.5 }, orbFx: { freeze: 1.0 } },
+  frost_queen: { sprite: 'frost_angel', name: '霜之女王', lvl: 25, hp: 5800, atk: 78, def: 23, speed: 2.7, exp: 1600, gold: [240, 340], range: 130, aggro: 9999, windup: 0.56, recover: 0.68, h: 208, boss: true, equipBoost: 3, canCharge: true, canCast: true, moves: ['ring', 'rain'], rainKind: 'ice', fan: 5, orbColor: '#9fe2ff', orbSpeed: 5.2, orbDmg: 0.8, title: '永冻荒原的主宰' , fx: { slow: 0.35, slowDur: 2.5 }, orbFx: { freeze: 1.0 } },
   // ---- toxic mire ----
   toxic_shroom: { sprite: 'toxic_shroom', name: '毒菇妖', lvl: 25, hp: 640, atk: 56, def: 14, speed: 1.9, exp: 620, gold: [54, 78], range: 310, keepMin: 170, keepMax: 290, aggro: 390, windup: 0.62, recover: 1.3, h: 96, ranged: true, kind: 'ranged', fan: 1, orbColor: '#9dff6b', orbSpeed: 4.6, orbDmg: 0.85 , fx: { poison: 0.08, maxStacks: 5, poisonDur: 5, stacks: 1 } },
   toxic_slime: { sprite: 'toxic_slime', name: '剧毒史莱姆', lvl: 25, hp: 720, atk: 54, def: 15, speed: 1.85, exp: 600, gold: [54, 78], range: 56, aggro: 300, windup: 0.44, recover: 0.9, h: 68, kind: 'hop' , fx: { poison: 0.08, maxStacks: 5, poisonDur: 5, stacks: 1 } },
   swamp_goblin: { sprite: 'swamp_goblin', name: '沼泽潜行者', lvl: 26, hp: 680, atk: 60, def: 14, speed: 3.3, exp: 680, gold: [58, 84], range: 72, aggro: 350, windup: 0.34, recover: 0.74, h: 100 , fx: { poison: 0.08, maxStacks: 5, poisonDur: 5, stacks: 1 } },
   blight_priest: { sprite: 'blight_priest', name: '腐毒祭司', lvl: 27, hp: 700, atk: 64, def: 15, speed: 2.1, exp: 760, gold: [64, 92], range: 340, keepMin: 200, keepMax: 320, aggro: 410, windup: 0.6, recover: 1.25, h: 106, ranged: true, kind: 'ranged', fan: 3, orbColor: '#c07bff', orbSpeed: 4.8, orbDmg: 0.75 , fx: { poison: 0.08, maxStacks: 5, poisonDur: 5, stacks: 1 } },
-  shroom_king: { sprite: 'shroom_king', name: '毒菇王', lvl: 30, hp: 5600, atk: 74, def: 22, speed: 2.2, exp: 2400, gold: [320, 460], range: 360, keepMin: 200, keepMax: 330, aggro: 9999, windup: 0.66, recover: 0.95, h: 220, ranged: true, kind: 'ranged', boss: true, equipBoost: 3, canCast: true, fan: 5, orbColor: '#b6ff5c', orbSpeed: 5.2, orbDmg: 0.85, title: '瘴气沼泽的腐化之源' , fx: { poison: 0.08, maxStacks: 5, poisonDur: 5, stacks: 2 } },
+  shroom_king: { sprite: 'shroom_king', name: '毒菇王', lvl: 30, hp: 7600, atk: 90, def: 26, speed: 2.3, exp: 2400, gold: [320, 460], range: 360, keepMin: 200, keepMax: 330, aggro: 9999, windup: 0.66, recover: 0.95, h: 220, ranged: true, kind: 'ranged', boss: true, equipBoost: 3, canCast: true, moves: ['ring', 'summon', 'rain'], summon: { type: 'toxic_shroom', n: 2 }, rainKind: 'toxic', fan: 5, orbColor: '#b6ff5c', orbSpeed: 5.2, orbDmg: 0.85, title: '瘴气沼泽的腐化之源' , fx: { poison: 0.08, maxStacks: 5, poisonDur: 5, stacks: 2 } },
 };
 
 const MAPS = [
@@ -414,37 +414,37 @@ const MAPS = [
     pools: [{ t: 'slime', w: 55, lv: [1, 2] }, { t: 'goblin', w: 45, lv: [1, 2] }],
     platPools: [{ t: 'goblin', w: 100, lv: [1, 2] }], platMob: 0.5, platReward: 0.5,
     spawnStart: 520, spawnEnd: 3040, spawnStep: 300,
-    boss: 'goblin_chief', bossLv: 4, bossX: 3880 },
+    boss: 'goblin_chief', bossLv: 4, bossX: 3880, recPower: 230 },
   { id: 1, name: '幽暗森林', tag: '4-6 级', sub: '山贼与暗林哥布林盘踞的密林', theme: 'forest', seed: 2309, worldW: 4700,
     pools: [{ t: 'bandit', w: 50, lv: [4, 5] }, { t: 'dark_goblin', w: 50, lv: [4, 5] }],
     platPools: [{ t: 'dark_goblin', w: 100, lv: [4, 5] }], platMob: 0.5, platReward: 0.5,
     spawnStart: 560, spawnEnd: 3540, spawnStep: 310,
-    boss: 'bandit_chief', bossLv: 7, bossX: 4380 },
+    boss: 'bandit_chief', bossLv: 7, bossX: 4380, recPower: 330 },
   { id: 2, name: '腐朽矿洞', tag: '7-10 级', sub: '亡灵与兽人在此徘徊', theme: 'mine', seed: 3713, worldW: 5200,
     pools: [{ t: 'reaper2', w: 48, lv: [7, 8] }, { t: 'orc', w: 52, lv: [7, 9] }],
     platPools: [{ t: 'reaper2', w: 100, lv: [7, 9] }], platMob: 0.55, platReward: 0.55,
     spawnStart: 620, spawnEnd: 4040, spawnStep: 320,
-    boss: 'reaper_lord', bossLv: 10, bossX: 4880 },
+    boss: 'reaper_lord', bossLv: 10, bossX: 4880, recPower: 430 },
   { id: 3, name: '魔王城堡', tag: '11-15 级', sub: '堕落天使王的王座之间', theme: 'castle', seed: 5321, worldW: 5100,
     pools: [{ t: 'fallen_priest', w: 48, lv: [11, 12] }, { t: 'orc_guard', w: 50, lv: [11, 12] }, { t: 'ogre', w: 14, lv: [12, 13] }],
     platPools: [{ t: 'fallen_priest', w: 100, lv: [11, 12] }], platMob: 0.55, platReward: 0.55,
     spawnStart: 640, spawnEnd: 3960, spawnStep: 350,
-    boss: 'angel_king', bossLv: 15, bossX: 4780 },
+    boss: 'angel_king', bossLv: 15, bossX: 4780, recPower: 560 },
   { id: 4, name: '熔岩裂谷', tag: '16-19 级', sub: '烈焰蝠与黑曜石骑士盘踞的火山裂谷', theme: 'lava', seed: 6131, worldW: 5600,
     pools: [{ t: 'fire_bat', w: 30, lv: [16, 17] }, { t: 'lava_slime', w: 25, lv: [16, 17] }, { t: 'magma_knight', w: 25, lv: [16, 18] }, { t: 'flame_acolyte', w: 20, lv: [17, 18] }],
     platPools: [{ t: 'flame_acolyte', w: 55, lv: [17, 18] }, { t: 'fire_bat', w: 45, lv: [16, 17] }], platMob: 0.6, platReward: 0.6,
     spawnStart: 660, spawnEnd: 4420, spawnStep: 340,
-    boss: 'lava_beast', bossLv: 20, bossX: 5280, hazard: '⚠ 敌方攻击附带灼烧' },
+    boss: 'lava_beast', bossLv: 20, bossX: 5280, recPower: 720, hazard: '⚠ 敌方攻击附带灼烧' },
   { id: 5, name: '冰封雪原', tag: '20-24 级', sub: '雪狼与冰霜术士游荡的永冻荒原', theme: 'ice', seed: 7213, worldW: 5800,
     pools: [{ t: 'snow_wolf', w: 30, lv: [20, 22] }, { t: 'frost_goblin', w: 30, lv: [20, 21] }, { t: 'frost_slime', w: 20, lv: [20, 22] }, { t: 'frost_warlock', w: 20, lv: [21, 23] }],
     platPools: [{ t: 'frost_warlock', w: 60, lv: [21, 23] }, { t: 'frost_goblin', w: 40, lv: [20, 21] }], platMob: 0.6, platReward: 0.6,
     spawnStart: 680, spawnEnd: 4620, spawnStep: 350,
-    boss: 'frost_queen', bossLv: 25, bossX: 5480, hazard: '⚠ 敌方攻击附带迟缓，首领冰弹可冻结' },
+    boss: 'frost_queen', bossLv: 25, bossX: 5480, recPower: 850, hazard: '⚠ 敌方攻击附带迟缓，首领冰弹可冻结' },
   { id: 6, name: '剧毒沼泽', tag: '25-29 级', sub: '毒菇与腐沼祭司滋生的瘴气泥潭', theme: 'toxic', seed: 8317, worldW: 6000,
     pools: [{ t: 'toxic_shroom', w: 30, lv: [25, 27] }, { t: 'toxic_slime', w: 25, lv: [25, 27] }, { t: 'swamp_goblin', w: 25, lv: [25, 27] }, { t: 'blight_priest', w: 20, lv: [26, 28] }],
     platPools: [{ t: 'toxic_shroom', w: 70, lv: [25, 27] }, { t: 'blight_priest', w: 30, lv: [26, 28] }], platMob: 0.6, platReward: 0.6,
     spawnStart: 700, spawnEnd: 4820, spawnStep: 360,
-    boss: 'shroom_king', bossLv: 30, bossX: 5680, hazard: '⚠ 敌方攻击附带可叠加的中毒' },
+    boss: 'shroom_king', bossLv: 30, bossX: 5680, recPower: 1020, hazard: '⚠ 敌方攻击附带可叠加的中毒' },
 ];
 const LAST_MAP = MAPS.length - 1;
 
@@ -469,6 +469,29 @@ let selDiff = 'normal';
 function diffById(id) { for (const d of DIFFS) if (d.id === id) return d; return DIFFS[1]; }
 function curDiff() { return diffById(profile ? profile.diff : selDiff); }
 function diffMul(key) { return curDiff()[key]; }
+// ---------- boss power & phase helpers (plan-v3 §4.1) ----------
+// power = round(atk*4 + maxHp*0.08 + def*3 + lvl*10 + moveCount*60 + (canCharge?80:0) + (canCast?80:0))
+function bossPowerOf(def, st) {
+  const n = (def.moves || []).length;
+  return Math.round(st.atk * 4 + st.maxHp * 0.08 + st.def * 3 + st.lvl * 10 + n * 60 + (def.canCharge ? 80 : 0) + (def.canCast ? 80 : 0));
+}
+function bossPower(m) {
+  return bossPowerOf(m.def, { atk: m.atk, maxHp: m.maxHp, def: m.defStat, lvl: m.lvl });
+}
+function bossStatsAt(mapIdx, diffId) {
+  const mp = MAPS[mapIdx], def = ENEMIES[mp.boss];
+  const D = diffId ? diffById(diffId) : curDiff();
+  const lvl = Math.max(def.lvl, mp.bossLv || def.lvl), dl = lvl - def.lvl;
+  const maxHp = Math.round(def.hp * (1 + 0.16 * dl) * D.hp);
+  const atk = Math.round(def.atk * (1 + 0.13 * dl) * D.atk);
+  const defStat = Math.round(def.def * (1 + 0.12 * dl) * D.def);
+  return { name: def.name, lvl: lvl, maxHp: maxHp, atk: atk, def: defStat, speed: +(def.speed * D.speed).toFixed(3), power: bossPowerOf(def, { atk: atk, maxHp: maxHp, def: defStat, lvl: lvl }) };
+}
+function recPowerOf(mapIdx, diffId) {
+  const D = diffId ? diffById(diffId) : curDiff();
+  return Math.round((MAPS[mapIdx].recPower || 0) * D.recPower);
+}
+const BOSS_PHASE2 = 0.5, BOSS_PHASE3 = 0.25;
 function diffSummary(d) {
   if (d.id === 'normal') return '标准体验：怪物与掉落均为 ×1.00（原版数值）';
   const parts = ['怪物生命 ×' + d.hp.toFixed(2), '攻击 ×' + d.atk.toFixed(2), '防御 ×' + d.def.toFixed(2), '移速 ×' + d.speed.toFixed(2), '攻速 ×' + d.atkRate.toFixed(2), '数量 ×' + d.count.toFixed(2), '升级经验 ×' + d.exp.toFixed(2), '金币 ×' + d.gold.toFixed(2)];
@@ -902,6 +925,7 @@ function makeMob(type, lvl, x, plat) {
     plat: plat || null, boundL: plat ? Math.round(plat.x + 16) : 24, boundR: plat ? Math.round(plat.x + plat.w - 16) : 1e9,
     hitFlash: 0, dieT: 0, dead: false, hitDone: false, hitBy: [], slot: null,
     bossActive: false, action: null, actionT: 0, actHit: false, enraged: false, meleeCd: 0.5, castCd: 2.4, chargeCd: 5.5,
+    phase: 1, desperate: false, ultPending: false, summoned: false, moveCd: {},
   };
 }
 // horizontal clamp: platform guards stay on their platform, ground mobs stay in the map
@@ -1250,10 +1274,11 @@ function triggerBoss() {
   world.bossTriggered = true; world.arenaLock = true;
   const cm = b.cdMul || 1;
   b.bossActive = true; b.aggroed = true; b.state = 'idle'; b.action = null; b.actionT = 0; b.meleeCd = 0.6 * cm; b.castCd = 2.6 * cm; b.chargeCd = 5.2 * cm;
+  b.phase = 1; b.desperate = false; b.enraged = false; b.ultPending = false; b.summoned = false; b.moveCd = {};
   if (player.x < world.arenaL + 30) player.x = world.arenaL + 30;
   showBossBar(true);
   SFX.bossRoar(); shakeAdd(12); whiteFlash = 0.22;
-  toast('⚠ ' + b.name + (b.def.title ? '「' + b.def.title + '」' : '') + ' 现身！', 'red');
+  toast('⚠ ' + b.name + (b.def.title ? '「' + b.def.title + '」' : '') + '现身！战力 ' + bossPower(b) + '（你的战力 ' + player.power + '）', 'red');
   ring(b.x, b.y - 60, 180, '#ff6b5c', 0.6, { width: 6 });
 }
 function updateBoss(m, dt, f) {
@@ -1261,16 +1286,28 @@ function updateBoss(m, dt, f) {
   m.hitFlash = Math.max(0, m.hitFlash - dt);
   if (!m.bossActive) { m.animT += dt; m.y = GROUND_Y + Math.sin(world.time * 1.6 + 1) * 2.5; m.state = 'idle'; return; }
   m.y = GROUND_Y;
-  if (!m.enraged && m.hp < m.maxHp * 0.5) {
-    m.enraged = true;
+  const hpFrac = m.hp / m.maxHp;
+  const wantPhase = hpFrac <= BOSS_PHASE3 ? 3 : hpFrac <= BOSS_PHASE2 ? 2 : 1;
+  if (m.phase !== wantPhase) m.phase = Math.max(m.phase || 1, wantPhase);
+  if (wantPhase >= 2 && !m.enraged) {
+    m.enraged = true; m.phase = 2;
     toast('⚠ ' + m.name + ' 狂暴了！攻击更加凶猛', 'red');
     ring(m.x, m.y - 70, 220, '#ff5d5c', 0.6, { width: 7 });
     sparkle(m.x, m.y - 80, '#ff6b5c', 26);
     SFX.bossRoar(); shakeAdd(10);
   }
+  if (wantPhase >= 3 && !m.desperate) {
+    m.desperate = true; m.phase = 3;
+    toast('⚠ ' + m.name + ' 进入绝境！', 'red');
+    ring(m.x, m.y - 70, 260, '#ff3b5c', 0.7, { width: 8 });
+    sparkle(m.x, m.y - 80, '#ff3b5c', 30);
+    SFX.bossRoar(); shakeAdd(12);
+    m.ultPending = true;
+  }
   const p = player;
   const dx = p.x - m.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
   const enr = m.enraged;
+  const p3 = m.desperate ? 1.12 : 1;
   m.animT += dt;
   if (m.action) {
     m.actionT += dt;
@@ -1300,7 +1337,7 @@ function updateBoss(m, dt, f) {
     if (m.action === 'charge') {
       if (m.actionT < m.windup) { return; }
       if (m.actionT < m.windup + 0.44) {
-        m.x += m.face * (enr ? 12.6 : 10.6) * f;
+        m.x += m.face * (enr ? 12.6 : 10.6) * p3 * f;
         let hitWall = false;
         if (m.x < world.arenaL + 46) { m.x = world.arenaL + 46; hitWall = true; }
         if (m.x > world.arenaR - 46) { m.x = world.arenaR - 46; hitWall = true; }
@@ -1338,11 +1375,11 @@ function updateBoss(m, dt, f) {
   }
   if (m.ranged && !m.def.canCharge) {
     const kmin = m.def.keepMin || 190, kmax = m.def.keepMax || 300;
-    if (adx < kmin && m.x - dir * 3 > world.arenaL + 60) { m.x -= dir * m.speed * (enr ? 1.2 : 1) * f; m.state = 'run'; }
-    else if (adx > kmax) { m.x += dir * m.speed * (enr ? 1.2 : 1) * f; m.state = 'run'; }
+    if (adx < kmin && m.x - dir * 3 > world.arenaL + 60) { m.x -= dir * m.speed * (enr ? 1.2 : 1) * p3 * f; m.state = 'run'; }
+    else if (adx > kmax) { m.x += dir * m.speed * (enr ? 1.2 : 1) * p3 * f; m.state = 'run'; }
     else m.state = 'idle';
   } else if (adx > dmgRange * 0.82) {
-    m.x += dir * m.speed * (enr ? 1.28 : 1) * f; m.state = 'run';
+    m.x += dir * m.speed * (enr ? 1.28 : 1) * p3 * f; m.state = 'run';
   } else { m.state = 'idle'; }
   m.x = clamp(m.x, world.arenaL + 46, world.arenaR - 30);
 }
@@ -2031,7 +2068,7 @@ function enterMap(idx, opts) {
   shopStock = null; shopTab = 'gear';
   $('toasts').innerHTML = '';
   const def = MAPS[idx];
-  toast('【' + def.name + '】' + def.sub + ' · 推荐 ' + def.tag, 'gold');
+  toast('【' + def.name + '】' + def.sub + ' · 推荐 ' + def.tag + ' · 推荐战力 ' + recPowerOf(idx), 'gold');
   if (def.hazard) toast(def.hazard, 'red');
   const DD = curDiff();
   toast(diffToastTxt(DD), DD.cls);
@@ -2116,7 +2153,8 @@ function fillPausePanel() {
   MAPS.forEach((m, i) => {
     const b = document.createElement('button');
     b.className = 'map-btn' + (i === curMap ? ' cur' : '') + (i > maxI ? ' locked' : '');
-    const stateTxt = i > maxI ? '未解锁（先击败上一张地图的首领）' : (profile.cleared[i] ? '已通关 · 可刷怪' : '挑战中') + (i === curMap ? ' · 当前' : '');
+    const bst = bossStatsAt(i);
+    const stateTxt = (i > maxI ? '未解锁（先击败上一张地图的首领）' : (profile.cleared[i] ? '已通关 · 可刷怪' : '挑战中') + (i === curMap ? ' · 当前' : '')) + ' · 首领战力 ' + bst.power + ' · 推荐战力 ' + recPowerOf(i);
     b.innerHTML = '<b>' + (i + 1) + '. ' + m.name + ' <span style="opacity:.7;font-weight:500">' + m.tag + '</span></b><small>' + stateTxt + '</small>';
     b.onclick = () => {
       if (i > maxI) { SFX.no(); return; }
@@ -3431,7 +3469,7 @@ function syncHUD(dt) {
   const bb = $('bossBar');
   if (b && b.bossActive && !b.dead && b.state !== 'die' && state === 'play') {
     if (bb.classList.contains('hidden')) bb.classList.remove('hidden');
-    setText('bossName', '♛ ' + b.name + (b.def.title ? ' · ' + b.def.title : '') + ' Lv.' + b.lvl + (b.enraged ? ' · 狂暴' : ''));
+    setText('bossName', '♛ ' + b.name + (b.def.title ? ' · ' + b.def.title : '') + ' Lv.' + b.lvl + ' · 战力 ' + bossPower(b) + ' · 阶段 ' + (b.phase || 1) + '/3' + (b.enraged ? ' · 狂暴' : '') + (b.desperate ? ' · 绝境' : ''));
     setText('bossHpTxt', Math.ceil(b.hp) + ' / ' + b.maxHp);
     setWidth('bossHpFill', b.hp / b.maxHp * 100);
   } else if (!bb.classList.contains('hidden')) {
@@ -4135,6 +4173,7 @@ window.__AK__ = {
     if (!world) return null;
     const pm = world.mobs.filter((m) => m.plat && !m.dead);
     return { worldW: world.worldW, arenaL: world.arenaL, portalX: world.portalX, bossX: world.boss ? world.boss.x : -1, cleared: world.cleared, portalOpen: world.portalOpen, slots: world.slots.length, pickups: world.pickups.length,
+      recPower: recPowerOf(world.idx), bossPower: world.boss ? bossPower(world.boss) : 0, bossPhase: world.boss ? (world.boss.phase || 1) : 0,
       platforms: world.platforms.length, platCount: pm.length,
       plats: world.platforms.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w })),
       inViewSlots: world.slots.filter((s) => slotInView(s)).length, viewL: Math.round(camX - SPAWN_MARGIN), viewR: Math.round(camX + W + SPAWN_MARGIN),
@@ -4222,6 +4261,14 @@ window.__AK__ = {
     return { cls: p.cls, name: P.name, desc: P.desc, active: a };
   },
   hitBoss(mult, opts) { if (!world || !world.boss || !player || world.boss.dead) return 0; return playerHitEnemy(world.boss, mult == null ? 1 : mult, opts || {}); },
+  bossInfo() {
+    const b = world && world.boss;
+    if (!b) return null;
+    const mp = MAPS[world.idx];
+    return { name: b.name, lvl: b.lvl, hp: Math.round(b.hp), maxHp: b.maxHp, atk: b.atk, def: b.defStat, speed: +b.speed.toFixed(3), power: bossPower(b),
+      phase: b.phase || 1, enraged: !!b.enraged, desperate: !!b.desperate, moves: (b.def.moves || []).slice(), alive: !b.dead && b.state !== 'die', active: !!b.bossActive, ultPending: !!b.ultPending,
+      recPower: recPowerOf(world.idx), baseRecPower: mp.recPower || 0, diff: curDiff().id, map: world.idx };
+  },
   addGold(n) { return addGold(n | 0); },
     addSp(n) { if (player) { player.sp = Math.max(0, (player.sp || 0) + (n | 0)); if (profile) profile.sp = player.sp; } },
   dropSp(n) { if (world && player) { for (let i = 0; i < (n || 1); i++) world.pickups.push({ kind: 'sp', x: player.x + 44 + i * 16, y: GROUND_Y - 46, vx: 0, vy: 0, val: 1, life: 30, t: 0 }); } },
