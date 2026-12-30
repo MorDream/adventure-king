@@ -295,6 +295,12 @@
   .tal-row .tal-cur { color:#c9d2ee; }
   .tal-row .tal-next { color:#ffd166; }
   .tal-reset { margin-top:.4em; }
+  .mv-row .upg-info small { font-size:.64em; line-height:1.5; }
+  .mv-row .upg-info b { display:flex; align-items:baseline; gap:.45em; }
+  .mv-row .upg-ic { font-size:.95em; color:#cfe8ff; }
+  .mv-row .mv-buy { flex:none; font-size:.68em; padding:.36em .85em; letter-spacing:.03em; white-space:nowrap; }
+  .mv-tip { align-items:flex-start; }
+  .mv-tip span { line-height:1.55; }
   .shop-empty { padding:1.6em 1em; text-align:center; font-size:.8em; color:#a9b6dd; line-height:1.9; }
   .shop-empty b { color:#c9a6ff; }
   .shop-msg { min-height:1.25em; font-size:.74em; font-weight:700; letter-spacing:.03em; color:#b6f5bd; margin-top:.18em; }
@@ -383,6 +389,7 @@
         <div class="skill" id="sk_s1" data-skill="s1"><div class="icon">✦</div><span class="key">K</span><span class="nm" id="sk_s1_name">旋风斩</span><div class="cd"></div><div class="cdtxt"></div></div>
         <div class="skill" id="sk_s2" data-skill="s2"><div class="icon">➤</div><span class="key">L</span><span class="nm" id="sk_s2_name">英勇冲锋</span><div class="cd"></div><div class="cdtxt"></div></div>
         <div class="skill" id="sk_dash" data-skill="dash"><div class="icon">»</div><span class="key">Shift</span><span class="nm">闪避</span><div class="cd"></div><div class="cdtxt"></div></div>
+        <div class="skill hidden" id="sk_move" data-skill="move"><div class="icon">🌀</div><span class="key">双击</span><span class="nm">踏风</span><div class="cd"></div><div class="cdtxt"></div></div>
         <div class="skill" id="sk_potion" data-skill="potion"><div class="icon">♥</div><span class="key">H</span><span class="nm">药水</span><div class="cd"></div><div class="cdtxt"></div></div>
       </div>
     </div>
@@ -458,7 +465,8 @@
         <kbd>J</kbd><span>普通攻击：近战挥砍 / 远程追踪弹（各职业不同）</span>
         <kbd>K</kbd><span>主技能：每位英雄专属（范围斩击 / 领域 / 飞刃 / 吸血等）</span>
         <kbd>L</kbd><span>职业技能：每位英雄专属（冲锋 / 治疗 / 增益咆哮等）</span>
-        <kbd>Shift</kbd><span>闪避冲刺，带短暂无敌</span>
+        <kbd>Shift</kbd><span>闪避冲刺，约 0.2 秒无敌帧，冷却 2 秒</span>
+        <kbd>身法（商店学习）</kbd><span>二段跳：空中／下坠时再按跳跃（Lv.1 再跳 1 次；Lv.2 再跳 2 次，共 3 段跳）｜踏风步：0.28 秒内同向双击 A/A、D/D 或 ←/←、→/→ 小冲刺，带极短无敌帧与独立冷却（0.9／0.7 秒）｜御风滑翔：下落时按住跳跃键（空格 / W / ↑）缓降并 +15% 水平移速，每次离地最多 1.5 秒｜下落攻击：空中按住 S/↓ 再按 J 下坠，落地对半径 78 内敌人造成 普攻×1.30 的范围伤害，落地有 0.12 秒小硬直</span>
         <kbd>H</kbd><span>喝药水回复 40% 生命（有冷却，脱战也能回）</span>
         <kbd>B</kbd><span>打开商店：花金币买装备、刷新货架、做永久强化；花技能点升级天赋。需脱战且附近没有怪物仇恨（也可以点右上角商店按钮或从暂停面板进入）</span>
         <kbd>E</kbd><span>击败地图首领后，在右侧传送阵进入下一张地图</span>
@@ -475,6 +483,7 @@
         · 脱战（没有怪物仇恨、附近 300 步内无怪、没有敌方弹幕、不在首领战，且连续安全 1 秒）后，可按 <b>B</b> 打开<b>商店</b>：购买更强的装备、刷新货架（50 金），或升级武器淬炼 / 护甲镀层 / 药剂改良（各 10 级，永久生效并自动存档）。<br>
         · 击杀怪物有概率掉落<b>技能点结晶</b>（普通 8%、精英 35%、首领必掉 3 枚）；在商店的<b>技能特训</b>页签可给「战技精通（J）/ 奥义精研（K）/ 终极专精（L）」各升 5 级（消耗 1/1/2/2/3 点）；加错可用金币重置，全额返还技能点。<br>
         · 后三张地图的敌人攻击附带<b>地图异常</b>：熔岩裂谷 <b>🔥 灼烧</b>（持续掉血）、冰封雪原 <b>❄ 迟缓</b>（移速与攻速下降，霜之女王冰弹会 <b>🧊 冻结</b> 1 秒，解冻后 4 秒免疫）、剧毒沼泽 <b>☠ 中毒</b>（最多叠 5 层，持续掉血）；状态只在实际命中后施加，闪避/无敌帧可躲开，血条下方会显示剩余时间。<br>
+        · 商店第三个页签<b>身法修习</b>可用金币学习 4 种全职业通用的身法：二段跳（260／680 金，空中再跳 1／2 次）、踏风步（300／760 金，0.28 秒内同向双击方向键小冲刺，冷却 0.9／0.7 秒并带 0.10／0.14 秒无敌）、御风滑翔（420 金，下落时按住跳跃键缓降）、下落攻击（340 金，空中按住 S/↓ 再按 J 下坠造成范围伤害）；Shift 闪避为 2 秒冷却、0.20 秒无敌。<br>
         · 每个职业附带一个固定生效的<b>职业被动</b>（选角页与暂停面板可查看）：见习骑士·骑士反击（受击后 4 秒伤害 +20%）｜秘术师·奥术共鸣（技能伤害 +15%、冷却 -10%）｜暗影游侠·致命瞄准（暴击 +8%、暴伤 +25%）｜死灵术士·噬魂（击杀回血 2.5% 并减技能冷却 0.6 秒）｜狂战士·血怒（已损生命转攻击，最多 +30%）｜重装守卫·磐石（防御 +25%、减伤 8%）｜果冻勇士·弹性体质（生命 +12%、减伤 8%）｜哥布林盗贼·拾荒本能（金币 +25%、暴击 +6%）｜炽天使·圣光不灭（致命伤害免死一次，60 秒冷却）｜死神·终末宣告（对 35% 血以下敌人 +30% 伤害）。<br>
         · 倒下后可在当前地图入口满血复活，不会丢失等级与装备。
       </div>
@@ -556,6 +565,7 @@
       <div class="shop-tabs">
         <button class="shop-tab sel" id="shopTabGear">装备补给</button>
         <button class="shop-tab" id="shopTabSkill">技能特训</button>
+        <button class="shop-tab" id="shopTabMove">身法修习</button>
       </div>
       <div class="shop-body" id="shopBody"></div>
       <div class="shop-msg" id="shopMsg"></div>

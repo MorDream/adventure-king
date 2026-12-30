@@ -295,6 +295,12 @@
   .tal-row .tal-cur { color:#c9d2ee; }
   .tal-row .tal-next { color:#ffd166; }
   .tal-reset { margin-top:.4em; }
+  .mv-row .upg-info small { font-size:.64em; line-height:1.5; }
+  .mv-row .upg-info b { display:flex; align-items:baseline; gap:.45em; }
+  .mv-row .upg-ic { font-size:.95em; color:#cfe8ff; }
+  .mv-row .mv-buy { flex:none; font-size:.68em; padding:.36em .85em; letter-spacing:.03em; white-space:nowrap; }
+  .mv-tip { align-items:flex-start; }
+  .mv-tip span { line-height:1.55; }
   .shop-empty { padding:1.6em 1em; text-align:center; font-size:.8em; color:#a9b6dd; line-height:1.9; }
   .shop-empty b { color:#c9a6ff; }
   .shop-msg { min-height:1.25em; font-size:.74em; font-weight:700; letter-spacing:.03em; color:#b6f5bd; margin-top:.18em; }
@@ -383,6 +389,7 @@
         <div class="skill" id="sk_s1" data-skill="s1"><div class="icon">✦</div><span class="key">K</span><span class="nm" id="sk_s1_name">旋风斩</span><div class="cd"></div><div class="cdtxt"></div></div>
         <div class="skill" id="sk_s2" data-skill="s2"><div class="icon">➤</div><span class="key">L</span><span class="nm" id="sk_s2_name">英勇冲锋</span><div class="cd"></div><div class="cdtxt"></div></div>
         <div class="skill" id="sk_dash" data-skill="dash"><div class="icon">»</div><span class="key">Shift</span><span class="nm">闪避</span><div class="cd"></div><div class="cdtxt"></div></div>
+        <div class="skill hidden" id="sk_move" data-skill="move"><div class="icon">🌀</div><span class="key">双击</span><span class="nm">踏风</span><div class="cd"></div><div class="cdtxt"></div></div>
         <div class="skill" id="sk_potion" data-skill="potion"><div class="icon">♥</div><span class="key">H</span><span class="nm">药水</span><div class="cd"></div><div class="cdtxt"></div></div>
       </div>
     </div>
@@ -458,7 +465,8 @@
         <kbd>J</kbd><span>普通攻击：近战挥砍 / 远程追踪弹（各职业不同）</span>
         <kbd>K</kbd><span>主技能：每位英雄专属（范围斩击 / 领域 / 飞刃 / 吸血等）</span>
         <kbd>L</kbd><span>职业技能：每位英雄专属（冲锋 / 治疗 / 增益咆哮等）</span>
-        <kbd>Shift</kbd><span>闪避冲刺，带短暂无敌</span>
+        <kbd>Shift</kbd><span>闪避冲刺，约 0.2 秒无敌帧，冷却 2 秒</span>
+        <kbd>身法（商店学习）</kbd><span>二段跳：空中／下坠时再按跳跃（Lv.1 再跳 1 次；Lv.2 再跳 2 次，共 3 段跳）｜踏风步：0.28 秒内同向双击 A/A、D/D 或 ←/←、→/→ 小冲刺，带极短无敌帧与独立冷却（0.9／0.7 秒）｜御风滑翔：下落时按住跳跃键（空格 / W / ↑）缓降并 +15% 水平移速，每次离地最多 1.5 秒｜下落攻击：空中按住 S/↓ 再按 J 下坠，落地对半径 78 内敌人造成 普攻×1.30 的范围伤害，落地有 0.12 秒小硬直</span>
         <kbd>H</kbd><span>喝药水回复 40% 生命（有冷却，脱战也能回）</span>
         <kbd>B</kbd><span>打开商店：花金币买装备、刷新货架、做永久强化；花技能点升级天赋。需脱战且附近没有怪物仇恨（也可以点右上角商店按钮或从暂停面板进入）</span>
         <kbd>E</kbd><span>击败地图首领后，在右侧传送阵进入下一张地图</span>
@@ -475,6 +483,7 @@
         · 脱战（没有怪物仇恨、附近 300 步内无怪、没有敌方弹幕、不在首领战，且连续安全 1 秒）后，可按 <b>B</b> 打开<b>商店</b>：购买更强的装备、刷新货架（50 金），或升级武器淬炼 / 护甲镀层 / 药剂改良（各 10 级，永久生效并自动存档）。<br>
         · 击杀怪物有概率掉落<b>技能点结晶</b>（普通 8%、精英 35%、首领必掉 3 枚）；在商店的<b>技能特训</b>页签可给「战技精通（J）/ 奥义精研（K）/ 终极专精（L）」各升 5 级（消耗 1/1/2/2/3 点）；加错可用金币重置，全额返还技能点。<br>
         · 后三张地图的敌人攻击附带<b>地图异常</b>：熔岩裂谷 <b>🔥 灼烧</b>（持续掉血）、冰封雪原 <b>❄ 迟缓</b>（移速与攻速下降，霜之女王冰弹会 <b>🧊 冻结</b> 1 秒，解冻后 4 秒免疫）、剧毒沼泽 <b>☠ 中毒</b>（最多叠 5 层，持续掉血）；状态只在实际命中后施加，闪避/无敌帧可躲开，血条下方会显示剩余时间。<br>
+        · 商店第三个页签<b>身法修习</b>可用金币学习 4 种全职业通用的身法：二段跳（260／680 金，空中再跳 1／2 次）、踏风步（300／760 金，0.28 秒内同向双击方向键小冲刺，冷却 0.9／0.7 秒并带 0.10／0.14 秒无敌）、御风滑翔（420 金，下落时按住跳跃键缓降）、下落攻击（340 金，空中按住 S/↓ 再按 J 下坠造成范围伤害）；Shift 闪避为 2 秒冷却、0.20 秒无敌。<br>
         · 每个职业附带一个固定生效的<b>职业被动</b>（选角页与暂停面板可查看）：见习骑士·骑士反击（受击后 4 秒伤害 +20%）｜秘术师·奥术共鸣（技能伤害 +15%、冷却 -10%）｜暗影游侠·致命瞄准（暴击 +8%、暴伤 +25%）｜死灵术士·噬魂（击杀回血 2.5% 并减技能冷却 0.6 秒）｜狂战士·血怒（已损生命转攻击，最多 +30%）｜重装守卫·磐石（防御 +25%、减伤 8%）｜果冻勇士·弹性体质（生命 +12%、减伤 8%）｜哥布林盗贼·拾荒本能（金币 +25%、暴击 +6%）｜炽天使·圣光不灭（致命伤害免死一次，60 秒冷却）｜死神·终末宣告（对 35% 血以下敌人 +30% 伤害）。<br>
         · 倒下后可在当前地图入口满血复活，不会丢失等级与装备。
       </div>
@@ -556,6 +565,7 @@
       <div class="shop-tabs">
         <button class="shop-tab sel" id="shopTabGear">装备补给</button>
         <button class="shop-tab" id="shopTabSkill">技能特训</button>
+        <button class="shop-tab" id="shopTabMove">身法修习</button>
       </div>
       <div class="shop-body" id="shopBody"></div>
       <div class="shop-msg" id="shopMsg"></div>
@@ -940,6 +950,35 @@ function addGold(n) {
   p.gold += g;
   return g;
 }
+
+// ---------- universal movement arts (plan-v3 §3): bought in the shop's 3rd tab, usable by every class ----------
+const DASH_CD = 2.0;            // Shift dodge cooldown (was 1.5)
+const DASH_INVULN = 0.20;       // Shift dodge i-frames (was 0.32)
+const DTAP_WINDOW = 0.28;       // double-tap window for 踏风步
+const MOVE_KEYS = ['jump', 'dtap', 'glide', 'plunge'];
+const MOVE_INFO = {
+  jump: {
+    name: '二段跳', icon: '⇧', max: 2, prices: [260, 680], air: [0, 1, 2], hgt: [0, Math.sqrt(0.92), 1],
+    cur: (lv) => lv <= 0 ? '未学会' : (lv === 1 ? '空中可再跳 1 次（高度为一段跳的 92%）' : '空中可再跳 2 次（共 3 段跳，空中跳高度 100%）'),
+    next: (lv) => lv <= 0 ? '空中可再跳 1 次（高度为一段跳的 92%）' : (lv === 1 ? '空中可再跳 2 次（共 3 段跳，高度提升到 100%）' : '已满级'),
+  },
+  dtap: {
+    name: '踏风步', icon: '»', max: 2, prices: [300, 760], dur: [0, 0.09, 0.10], speed: [0, 13, 14], invuln: [0, 0.10, 0.14], cd: [0, 0.9, 0.7],
+    cur: (lv) => lv <= 0 ? '未学会' : ('0.28s 内同向双击小冲刺：约 ' + Math.round(MOVE_INFO.dtap.speed[lv] * MOVE_INFO.dtap.dur[lv] * 60) + 'px · 无敌 ' + MOVE_INFO.dtap.invuln[lv].toFixed(2) + 's · 冷却 ' + MOVE_INFO.dtap.cd[lv].toFixed(1) + 's'),
+    next: (lv) => lv <= 0 ? '双击同向小冲刺：约 70px · 无敌 0.10s · 冷却 0.9s' : (lv === 1 ? '约 84px · 无敌 0.14s · 冷却 0.7s' : '已满级'),
+  },
+  glide: {
+    name: '御风滑翔', icon: '🪶', max: 1, prices: [420], maxT: 1.5, fall: 2.4, spdMul: 1.15,
+    cur: (lv) => lv <= 0 ? '未学会' : '下落时按住跳跃键缓降（最大下落 2.4）· 水平移速 +15% · 每次离地最多 1.5s',
+    next: (lv) => lv <= 0 ? '下落时按住跳跃键缓降（最大下落 2.4）· 水平移速 +15% · 每次离地最多 1.5s' : '已满级',
+  },
+  plunge: {
+    name: '下落攻击', icon: '⬇', max: 1, prices: [340], mult: 1.30, radius: 78, stun: 0.12,
+    cur: (lv) => lv <= 0 ? '未学会' : '空中按住 S/↓ 再按 J 下坠 · 落地范围伤害 普攻×1.30（半径 78）',
+    next: (lv) => lv <= 0 ? '空中按住 S/↓ 再按 J 下坠 · 落地范围伤害 普攻×1.30（半径 78）' : '已满级',
+  },
+};
+function moveLv(p, key) { return clamp(Math.floor((p && p.moves && p.moves[key]) || 0), 0, MOVE_INFO[key].max); }
 function classAtkMul(p, m) {
   let mul = 1;
   if (p.cls === 'warrior' && p.pbT > 0) mul *= 1.20;
@@ -1123,7 +1162,7 @@ function effSkill(p, idx) {
 }
 
 function newProfile(cls, diff) {
-  return { cls: cls, diff: diffById(diff || 'normal').id, lvl: 1, exp: 0, gold: 0, sp: 0, skills: { atk: 0, s1: 0, s2: 0 }, spTip: false, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
+  return { cls: cls, diff: diffById(diff || 'normal').id, lvl: 1, exp: 0, gold: 0, sp: 0, skills: { atk: 0, s1: 0, s2: 0 }, spTip: false, moves: { jump: 0, dtap: 0, glide: 0, plunge: 0 }, equip: { weapon: null, armor: null }, upg: { atk: 0, def: 0, pot: 0 }, cleared: MAPS.map(() => false), map: 0, time: 0, kills: 0, finished: false };
 }
 function loadSave() {
   try {
@@ -1142,6 +1181,8 @@ function loadSave() {
     if (!p.skills || typeof p.skills !== 'object') p.skills = { atk: 0, s1: 0, s2: 0 };
     for (const k of TALENT_KEYS) p.skills[k] = clamp(Math.floor(+p.skills[k] || 0), 0, SKILL_MAX);
     if (typeof p.spTip !== 'boolean') p.spTip = false;
+    if (!p.moves || typeof p.moves !== 'object') p.moves = { jump: 0, dtap: 0, glide: 0, plunge: 0 };
+    for (const k of MOVE_KEYS) p.moves[k] = clamp(Math.floor(+p.moves[k] || 0), 0, MOVE_INFO[k].max);
     p.diff = diffById(p.diff).id;
     return p;
   } catch (e) { return null; }
@@ -1155,6 +1196,7 @@ function saveProfile() {
     profile.equip = { weapon: player.equip.weapon || null, armor: player.equip.armor || null };
     profile.upg = { atk: (player.upg && player.upg.atk) || 0, def: (player.upg && player.upg.def) || 0, pot: (player.upg && player.upg.pot) || 0 };
     profile.skills = { atk: (player.skills && player.skills.atk) || 0, s1: (player.skills && player.skills.s1) || 0, s2: (player.skills && player.skills.s2) || 0 };
+    profile.moves = { jump: moveLv(player, 'jump'), dtap: moveLv(player, 'dtap'), glide: moveLv(player, 'glide'), plunge: moveLv(player, 'plunge') };
     profile.hp = Math.round(player.hp);
   }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) { /* storage may be unavailable */ }
@@ -1197,9 +1239,11 @@ function makePlayer(cls, prof) {
     equip: { weapon: prof.equip && prof.equip.weapon ? prof.equip.weapon : null, armor: prof.equip && prof.equip.armor ? prof.equip.armor : null },
     upg: { atk: (prof.upg && prof.upg.atk) || 0, def: (prof.upg && prof.upg.def) || 0, pot: (prof.upg && prof.upg.pot) || 0 },
     skills: { atk: clamp((prof.skills && prof.skills.atk) || 0, 0, SKILL_MAX), s1: clamp((prof.skills && prof.skills.s1) || 0, 0, SKILL_MAX), s2: clamp((prof.skills && prof.skills.s2) || 0, 0, SKILL_MAX) },
+    moves: { jump: moveLv(prof, 'jump'), dtap: moveLv(prof, 'dtap'), glide: moveLv(prof, 'glide'), plunge: moveLv(prof, 'plunge') },
     hp: 1, maxHp: 1, atk: 1, def: 1, crit: 0, power: 0,
     state: 'idle', stateT: 0, animT: 0, castKind: '', castHit: false, castDur: 0,
-    atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, potionCd: 0, invuln: 0, hurtT: 0, pbT: 0, cheatDeathCd: 0, critMul: 1.65,
+    atkCd: 0, skillCd: [0, 0], dashCd: 0, dashT: 0, mvDashCd: 0, mvDashT: 0, mvDashSpd: 0, mvDashLeft: 0, mvDashDir: 1, potionCd: 0, invuln: 0, hurtT: 0, pbT: 0, cheatDeathCd: 0, critMul: 1.65,
+    airJumpsLeft: 0, glideT: 0, gliding: false, plunging: false, plungeUsed: false, plungeT: 0, dtapDir: 0, dtapT: -9,
     jumpBuf: 0, coyote: 0, jumping: false, dropT: 0, attackHitDone: false, attackSerial: 0,
     charge: false, chargeSerial: 0, dead: false, hitCombo: 0,
     castSk: null, castIdx: 0, buffT: 0, buffAtk: 0, buffSpd: 0, buffColor: '#ff8a5c', chargeColor: null,
@@ -1207,6 +1251,7 @@ function makePlayer(cls, prof) {
     poisonT: 0, poisonStacks: 0, poisonMax: 5, poisonUnit: 0, poisonLeft: 0, poisonTick: 0,
   };
   recalcStats(p, false);
+  p.airJumpsLeft = p.moves.jump;
   p.hp = prof.hp ? clamp(prof.hp, 1, p.maxHp) : p.maxHp;
   return p;
 }
@@ -1674,6 +1719,7 @@ function applyStatus(fx, raw) {
     p.freezeT = fx.freeze || 1.0;
     p.state = 'idle'; p.stateT = 0; p.castKind = ''; p.castSk = null; p.castHit = false;
     p.charge = false; p.vx = 0; p.jumpBuf = 0; p.dashT = 0; p.attackHitDone = true;
+    p.mvDashT = 0; p.mvDashSpd = 0; p.mvDashLeft = 0; p.gliding = false; p.glideT = MOVE_INFO.glide.maxT; p.plunging = false; p.plungeT = 0;
     floatText(p.x, p.y - 118, '🧊 冻结！', '#aee6ff', 18);
     ring(p.x, p.y - 44, 60, '#aee6ff', 0.35, { width: 4 });
   }
@@ -1743,6 +1789,7 @@ function hurtPlayer(raw, dir, fx) {
     p.cheatDeathCd = 60;
     p.invuln = 1.5;
     p.state = 'idle'; p.stateT = 0; p.hurtT = 0; p.vx = 0; p.castKind = ''; p.attackHitDone = true; p.charge = false;
+    p.mvDashT = 0; p.mvDashSpd = 0; p.mvDashLeft = 0; p.gliding = false; p.glideT = MOVE_INFO.glide.maxT; p.plunging = false; p.plungeT = 0;
     whiteFlash = 0.35; shakeAdd(8); SFX.levelup();
     floatText(p.x, p.y - 118, '✨ 圣光不灭！', '#ffe08a', 22);
     ring(p.x, p.y - 44, 120, '#ffe08a', 0.5, { width: 6 });
@@ -1755,6 +1802,8 @@ function hurtPlayer(raw, dir, fx) {
   if (p.cls === 'warrior') p.pbT = 4;
   p.invuln = 0.72;
   p.state = 'hurt'; p.stateT = 0; p.hurtT = 0.26; p.castKind = ''; p.attackHitDone = true; p.charge = false;
+  // taking a hit immediately ends a glide / 踏风步 / 下落攻击（受击硬直覆盖它们）
+  p.mvDashT = 0; p.mvDashSpd = 0; p.mvDashLeft = 0; p.gliding = false; p.glideT = MOVE_INFO.glide.maxT; p.plunging = false; p.plungeT = 0; p.jumpBuf = 0;
   p.vx = (dir || -p.face) * 4.8; if (p.onGround) { p.vy = -3.4; p.onGround = false; }
   p.jumping = false;
   hurtFlash = 0.36; shakeAdd(6 + Math.min(6, dmg / 8));
@@ -2131,7 +2180,7 @@ function tryAttack() {
   const p = player; if (!p || p.dead) return;
   const C = p.C;
   if (p.freezeT > 0) return;
-  if (p.atkCd > 0 || p.state === 'hurt' || p.state === 'dead' || p.dashT > 0 || p.castKind) return;
+  if (p.atkCd > 0 || p.state === 'hurt' || p.state === 'dead' || p.dashT > 0 || p.mvDashT > 0 || p.plunging || p.plungeT > 0 || p.castKind) return;
   p.state = 'attack'; p.stateT = 0; p.atkCd = basicAtkInterval(p) * (p.slowT > 0 ? 1.25 : 1); p.attackHitDone = false; p.attackSerial++; p.animT = 0;
   SFX.swing();
   if (C.melee) {
@@ -2164,7 +2213,7 @@ function useSkill(idx) {
   const p = player; if (!p || p.dead || state !== 'play') return;
   const C = p.C;
   if (p.freezeT > 0) { SFX.no(); return; }
-  if (p.state === 'hurt' || p.state === 'dead' || p.castKind || p.dashT > 0) { SFX.no(); return; }
+  if (p.state === 'hurt' || p.state === 'dead' || p.castKind || p.dashT > 0 || p.mvDashT > 0 || p.plunging || p.plungeT > 0) { SFX.no(); return; }
   if (p.skillCd[idx] > 0) { SFX.no(); return; }
   const sk = effSkill(p, idx), kind = sk.kind, col = sk.color || '#ffd166';
   if (kind === 'heal' && p.hp >= p.maxHp && !sk.buffAtk) { floatText(p.x, p.y - 118, '生命已满', '#b6f5bd', 15); SFX.no(); return; }
@@ -2280,12 +2329,72 @@ function doCastHit(kind, sk, p) {
 function tryDash() {
   const p = player; if (!p || p.dead || state !== 'play') return;
   if (p.freezeT > 0) { SFX.no(); return; }
-  if (p.dashCd > 0 || p.dashT > 0 || p.state === 'hurt' || p.castKind) { SFX.no(); return; }
+  if (p.dashCd > 0 || p.dashT > 0 || p.mvDashT > 0 || p.plunging || p.plungeT > 0 || p.state === 'hurt' || p.castKind) { SFX.no(); return; }
   const move = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   if (move !== 0) p.face = move;
-  p.dashT = 0.2; p.dashCd = 1.5; p.invuln = Math.max(p.invuln, 0.32); p.charge = false;
-  p.state = 'dash'; p.stateT = 0; p.vx = p.face * 14.6; p.vy = 0; p.jumping = false;
+  p.dashT = 0.2; p.dashCd = DASH_CD; p.invuln = Math.max(p.invuln, DASH_INVULN); p.charge = false; p.jumpBuf = 0;
+  p.state = 'dash'; p.stateT = 0; p.vx = p.face * 14.6; p.vy = 0; p.jumping = false; p.gliding = false;
   SFX.dash(); dust(p.x, p.y, 6);
+}
+// 踏风步：0.28s 内同向双击方向键触发的小冲刺；独立冷却（mvDashCd），不占用 Shift 闪避
+function tryMoveDash(dir) {
+  const p = player; if (!p || p.dead || state !== 'play') return false;
+  const lv = moveLv(p, 'dtap');
+  if (lv <= 0) return false;
+  if (p.freezeT > 0 || p.state === 'hurt' || p.state === 'dead' || p.castKind) return false;
+  if (p.mvDashCd > 0 || p.mvDashT > 0 || p.dashT > 0 || p.plunging || p.plungeT > 0) return false;
+  const M = MOVE_INFO.dtap;
+  p.mvDashT = M.dur[lv]; p.mvDashSpd = M.speed[lv]; p.mvDashLeft = M.speed[lv] * M.dur[lv] * 60; p.mvDashDir = dir; p.face = dir; p.mvDashCd = M.cd[lv];
+  p.invuln = Math.max(p.invuln, M.invuln[lv]);
+  p.vx = dir * M.speed[lv]; p.vy = 0; p.charge = false; p.jumping = false; p.gliding = false; p.jumpBuf = 0;
+  p.state = 'dash'; p.stateT = 0;
+  SFX.dash(); dust(p.x, p.y, 4);
+  ring(p.x - dir * 10, p.y - 40, 22, '#cfe8ff', 0.18, { width: 3 });
+  return true;
+}
+// keydown for a direction key while playing: first press arms, a second same-direction press within 0.28s fires 踏风步
+function onMoveKeyDown(code) {
+  const p = player; if (!p || p.dead || state !== 'play') return;
+  const dir = (code === 'KeyD' || code === 'ArrowRight') ? 1 : (code === 'KeyA' || code === 'ArrowLeft') ? -1 : 0;
+  if (!dir) return;
+  if (moveLv(p, 'dtap') > 0 && p.dtapDir === dir && (gt - p.dtapT) <= DTAP_WINDOW) {
+    p.dtapDir = 0; p.dtapT = -9;
+    tryMoveDash(dir);
+  } else {
+    p.dtapDir = dir; p.dtapT = gt;
+  }
+}
+// 下落攻击：空中按住 S/↓ 再按 J → 立即下坠，落地半径 78px 范围伤害（普攻 ×1.30）
+function tryPlunge() {
+  const p = player; if (!p || p.dead || state !== 'play') return false;
+  if (moveLv(p, 'plunge') <= 0) return false;
+  if (p.onGround) return false;
+  if (p.plunging || p.plungeUsed || p.plungeT > 0) return false;
+  if (p.freezeT > 0 || p.state === 'hurt' || p.state === 'dead' || p.castKind || p.dashT > 0 || p.mvDashT > 0) return false;
+  if (!(keys.KeyS || keys.ArrowDown)) return false;
+  p.plunging = true; p.plungeUsed = true; p.state = 'plunge'; p.stateT = 0;
+  p.vx = 0; p.vy = 20; p.attackHitDone = true; p.jumping = false; p.charge = false; p.gliding = false; p.jumpBuf = 0;
+  SFX.dash(); ring(p.x, p.y - 40, 26, '#ffe08a', 0.18, { width: 3 });
+  return true;
+}
+function plungeLand() {
+  const p = player, M = MOVE_INFO.plunge;
+  p.state = 'idle'; p.stateT = 0; p.plungeT = M.stun; p.vx = 0; p.vy = 0;
+  const R = M.radius;
+  let hits = 0;
+  for (const m of world.mobs) {
+    if (m.dead || m.state === 'die') continue;
+    if (m.boss && !m.bossActive) continue;
+    if (Math.abs(m.x - p.x) < R + m.w * 0.4 && Math.abs((m.y - m.h * 0.5) - (p.y - 44)) < R + m.h * 0.3) {
+      playerHitEnemy(m, basicAtkMul(p) * M.mult, {});
+      hits++;
+    }
+  }
+  dust(p.x, p.y, 14);
+  ring(p.x, p.y - 10, R, '#ffe08a', 0.34, { width: 6 });
+  ring(p.x, p.y - 10, R * 0.6, '#ffffff', 0.22, { width: 3 });
+  shakeAdd(hits > 0 ? 7 : 3);
+  SFX.whirl();
 }
 function usePotion() {
   const p = player; if (!p || p.dead || state !== 'play') return;
@@ -2352,6 +2461,8 @@ function updatePlayer(dt, f) {
   if (p.dropT > 0) p.dropT -= dt;
   if (p.pbT > 0) p.pbT = Math.max(0, p.pbT - dt);
   if (p.cheatDeathCd > 0) p.cheatDeathCd = Math.max(0, p.cheatDeathCd - dt);
+  if (p.mvDashCd > 0) p.mvDashCd = Math.max(0, p.mvDashCd - dt);
+  if (p.plungeT > 0) p.plungeT = Math.max(0, p.plungeT - dt);
   p.animT += dt;
   // frozen solid (frost queen ice orb): cannot move / jump / attack / cast / dash; potions still work
   if (p.freezeT > 0) {
@@ -2381,7 +2492,23 @@ function updatePlayer(dt, f) {
     }
     return;
   }
-  const canControl = p.state !== 'hurt' && !p.castKind;
+  const canControl = p.state !== 'hurt' && !p.castKind && !p.plunging && p.plungeT <= 0;
+
+  // 踏风步（双击方向键小冲刺）：独立于 Shift 闪避的短位移，按固定距离结算（Lv1 约 70px / Lv2 约 84px），无敌帧由 invuln 承担
+  if (p.mvDashT > 0) {
+    p.mvDashT -= dt;
+    const step = Math.min(p.mvDashLeft, p.mvDashSpd * f);
+    p.x += p.mvDashDir * step;
+    p.mvDashLeft -= step;
+    p.x = clamp(p.x, 24, world.worldW - 24);
+    if (world.arenaLock) p.x = clamp(p.x, world.arenaL + 30, world.arenaR);
+    if (Math.random() < 0.6) {
+      world.ghosts.push({ sprite: C.sprite, anim: 'run', frame: 2, x: p.x, y: p.y, face: p.face, h: C.spriteH, life: 0.15, max: 0.15, color: C.accent || '#9fd8ff' });
+    }
+    if (p.mvDashLeft <= 1e-6 || p.mvDashT <= 0) { p.mvDashT = 0; p.mvDashLeft = 0; p.mvDashSpd = 0; p.vx = 0; p.state = 'idle'; }
+    p.coyote = 0.08;
+    return;
+  }
 
   // dash / charge motion
   if (p.dashT > 0) {
@@ -2412,14 +2539,18 @@ function updatePlayer(dt, f) {
     return;
   }
 
-  // horizontal control
+  // horizontal control (+ 御风滑翔: hold jump while falling → capped fall speed & +15% air speed, max 1.5s per airtime)
   const move = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const jumpHeld = keys.Space || keys.KeyW || keys.ArrowUp;
+  const gliding = canControl && moveLv(p, 'glide') > 0 && !p.onGround && p.vy > 0 && jumpHeld && p.glideT < MOVE_INFO.glide.maxT;
+  p.gliding = gliding;
   if (canControl) {
     if (move !== 0 && p.state !== 'attack') p.face = move;
     const speedMul = p.state === 'attack' ? (p.onGround ? 0.5 : 0.85) : 1;
     const buffSpd = p.buffT > 0 ? 1 + (p.buffSpd || 0) : 1;
     const slowSpd = p.slowT > 0 ? 1 - (p.slowAmt || 0.35) : 1;
-    const target = move * C.speed * speedMul * buffSpd * slowSpd;
+    const glideSpd = gliding ? MOVE_INFO.glide.spdMul : 1;
+    const target = move * C.speed * speedMul * buffSpd * slowSpd * glideSpd;
     const accel = p.onGround ? 0.55 : 0.3;
     p.vx = lerp(p.vx, target, Math.min(1, accel * f));
   } else if (p.state === 'hurt') {
@@ -2427,19 +2558,29 @@ function updatePlayer(dt, f) {
   } else {
     p.vx = lerp(p.vx, 0, Math.min(1, 0.25 * f));
   }
+  if (gliding) p.glideT += dt;
 
-  // jump (with buffer + coyote)
+  // jump (with buffer + coyote + learned air jumps)
   if (p.jumpBuf > 0) p.jumpBuf -= dt;
-  if (p.jumpBuf > 0 && (p.onGround || p.coyote > 0) && p.state !== 'hurt' && !p.castKind) {
-    p.vy = JUMP_V; p.onGround = false; p.coyote = 0; p.jumpBuf = 0; p.jumping = true;
-    SFX.jump(); dust(p.x, p.y, 5);
+  if (p.jumpBuf > 0 && p.state !== 'hurt' && !p.castKind && !p.plunging && p.plungeT <= 0) {
+    if (p.onGround || p.coyote > 0) {
+      p.vy = JUMP_V; p.onGround = false; p.coyote = 0; p.jumpBuf = 0; p.jumping = true;
+      SFX.jump(); dust(p.x, p.y, 5);
+    } else if (p.airJumpsLeft > 0 && p.dashT <= 0 && p.mvDashT <= 0) {
+      const jl = moveLv(p, 'jump');
+      p.airJumpsLeft--; p.jumpBuf = 0;
+      p.vy = JUMP_V * MOVE_INFO.jump.hgt[jl]; p.onGround = false; p.coyote = 0; p.jumping = true;
+      SFX.jump();
+      ring(p.x, p.y - 24, 26, '#cfe8ff', 0.22, { width: 3 });
+      dust(p.x, p.y, 4);
+    }
   }
-  const jumpHeld = keys.Space || keys.KeyW || keys.ArrowUp;
   if (p.jumping && p.vy < -5 && !jumpHeld) { p.vy *= 0.55; p.jumping = false; }
   if (p.vy >= 0) p.jumping = false;
 
   // vertical motion + one-way platform landing
-  p.vy = Math.min(p.vy + GRAVITY * f, MAX_FALL);
+  if (p.plunging) { p.vx = 0; p.vy = 20; }
+  else p.vy = Math.min(p.vy + GRAVITY * f, gliding ? MOVE_INFO.glide.fall : MAX_FALL);
   const prevY = p.y;
   p.y += p.vy * f;
   p.x += p.vx * f;
@@ -2453,8 +2594,12 @@ function updatePlayer(dt, f) {
     }
   }
   if (landed) {
-    if (!p.onGround && p.vy > 7) dust(p.x, p.y, 4);
+    const wasPlunge = p.plunging;
+    if (wasPlunge) { p.plunging = false; plungeLand(); }
+    else if (!p.onGround && p.vy > 7) dust(p.x, p.y, 4);
     p.vy = 0; p.onGround = true; p.coyote = 0.1;
+    p.airJumpsLeft = moveLv(p, 'jump'); p.glideT = 0; p.gliding = false;
+    if (!wasPlunge) p.plungeUsed = false;
   } else {
     p.onGround = false; p.coyote = Math.max(0, p.coyote - dt);
   }
@@ -2496,6 +2641,7 @@ function enterMap(idx, opts) {
   p.dashT = 0; p.charge = false; p.atkCd = 0; p.onGround = true; p.jumping = false; p.invuln = 1.4; p.dead = false;
   p.buffT = 0; p.castSk = null; p.chargeColor = null;
   p.jumpBuf = 0; p.dropT = 0; p.castHit = false; p.pbT = 0;
+  p.mvDashT = 0; p.mvDashSpd = 0; p.mvDashLeft = 0; p.mvDashCd = 0; p.airJumpsLeft = moveLv(p, 'jump'); p.glideT = 0; p.gliding = false; p.plunging = false; p.plungeUsed = false; p.plungeT = 0; p.dtapDir = 0; p.dtapT = -9;
   clearStatus(p);
   camX = 0; shake = 0; hurtFlash = 0; whiteFlash = 0; hitstop = 0; worldTime = 0; saveTimer = 0;
   showBossBar(false);
@@ -3879,10 +4025,10 @@ function syncHUD(dt) {
   // skill cooldown overlays
   const potCdMax = 12 - 0.4 * ((p.upg && p.upg.pot) || 0);
   const effS1 = effSkill(p, 0), effS2 = effSkill(p, 1);
-  const rem = [p.atkCd / basicAtkInterval(p), p.skillCd[0] / effS1.cd, p.skillCd[1] / effS2.cd, p.dashCd / 1.5, p.potionCd / potCdMax];
-  const left = [p.atkCd, p.skillCd[0], p.skillCd[1], p.dashCd, p.potionCd];
-  const ids = ['sk_atk', 'sk_s1', 'sk_s2', 'sk_dash', 'sk_potion'];
-  for (let i = 0; i < 5; i++) {
+  const rem = [p.atkCd / basicAtkInterval(p), p.skillCd[0] / effS1.cd, p.skillCd[1] / effS2.cd, p.dashCd / DASH_CD, p.potionCd / potCdMax, p.mvDashCd / 0.9];
+  const left = [p.atkCd, p.skillCd[0], p.skillCd[1], p.dashCd, p.potionCd, p.mvDashCd];
+  const ids = ['sk_atk', 'sk_s1', 'sk_s2', 'sk_dash', 'sk_potion', 'sk_move'];
+  for (let i = 0; i < 6; i++) {
     const el = $(ids[i]); if (!el) continue;
     const fracLeft = clamp(rem[i], 0, 1);
     const txt = left[i] > 0.06 ? (left[i] >= 1 ? String(Math.ceil(left[i])) : left[i].toFixed(1)) : '';
@@ -3895,6 +4041,8 @@ function syncHUD(dt) {
       el.classList.toggle('ready', fracLeft <= 0);
     }
   }
+  // 「步」格只在学会踏风步后显示
+  { const mvEl = $('sk_move'); const hide = moveLv(p, 'dtap') <= 0; if (mvEl && hudCache._skMoveHide !== hide) { hudCache._skMoveHide = hide; mvEl.classList.toggle('hidden', hide); } }
   // boss bar
   const b = world.boss;
   const bb = $('bossBar');
@@ -4292,6 +4440,41 @@ function resetTalents() {
   shopMsg('天赋已重置：返还 ' + spent + ' 点技能点（花费 ' + cost + ' 金）', 'gold');
   SFX.coin();
 }
+function shopMoveHTML() {
+  const gold = player.gold;
+  let html = '<div class="shop-sec-title">通用身法（10 个职业都能用 · 金币学习，学会即永久生效并自动存档）</div>';
+  MOVE_KEYS.forEach((key, i) => {
+    const M = MOVE_INFO[key], lv = moveLv(player, key), maxed = lv >= M.max;
+    const price = maxed ? 0 : M.prices[lv];
+    const short = !maxed && gold < price;
+    let pips = '';
+    for (let k = 0; k < M.max; k++) pips += '<i class="' + (k < lv ? 'on' : '') + '"></i>';
+    html += '<div class="upg-row mv-row" data-move="' + key + '" data-lv="' + lv + '">' +
+      '<div class="upg-ic">' + M.icon + '</div>' +
+      '<div class="upg-info"><b>' + M.name + '<span class="lvtag">Lv.' + lv + ' / ' + M.max + '</span></b><div class="pips">' + pips + '</div>' +
+      '<small>当前：<span class="tal-cur">' + M.cur(lv) + '</span>' + (maxed ? '' : '<br>下级：<span class="tal-next">' + M.next(lv) + '</span>') + '</small></div>' +
+      '<button class="btn mv-buy' + ((maxed || short) ? ' disabled' : '') + '" data-act="learnMove" data-key="' + key + '">' + (maxed ? '已满级' : ('学习 ' + price + ' 金 [' + (i + 1) + ']')) + '</button>' +
+      '</div>';
+  });
+  html += '<div class="shop-refresh mv-tip"><span>踏风步：0.28 秒内同向双击 A/A、D/D 或 ←/←、→/→ 触发短冲刺（独立冷却，不占用 Shift 闪避）；下落攻击：空中按住 S/↓ 再按 J；御风滑翔：下落时按住跳跃键（空格 / W / ↑）。</span></div>';
+  return html;
+}
+function learnMove(key) {
+  if (state !== 'shop' || !player) return;
+  const M = MOVE_INFO[key]; if (!M) return;
+  const lv = moveLv(player, key);
+  if (lv >= M.max) { SFX.no(); shopMsg(M.name + ' 已满级（Lv.' + M.max + '）', 'err'); renderShop(); return; }
+  const price = M.prices[lv];
+  if (player.gold < price) { SFX.no(); shopMsg('金币不足：学习 ' + M.name + ' 需要 ' + price + ' 金，当前 ' + player.gold + ' 金', 'err'); renderShop(); return; }
+  player.gold -= price;
+  player.moves[key] = lv + 1;
+  if (key === 'jump') player.airJumpsLeft = moveLv(player, 'jump');
+  saveProfile();
+  renderShop();
+  const nlv = lv + 1;
+  shopMsg('学会【' + M.name + '】Lv.' + nlv + (nlv >= M.max ? '（已满级）' : '') + '！' + M.cur(nlv), 'gold');
+  SFX.levelup();
+}
 function renderShop() {
   if (!player || !profile) return;
   ensureShopStock();
@@ -4299,9 +4482,10 @@ function renderShop() {
   $('shopSp').textContent = String(player.sp || 0);
   $('shopTabGear').classList.toggle('sel', shopTab === 'gear');
   $('shopTabSkill').classList.toggle('sel', shopTab === 'skill');
-  $('shopBody').innerHTML = shopTab === 'gear' ? shopGearHTML() : shopSkillHTML();
+  $('shopTabMove').classList.toggle('sel', shopTab === 'move');
+  $('shopBody').innerHTML = shopTab === 'gear' ? shopGearHTML() : shopTab === 'skill' ? shopSkillHTML() : shopMoveHTML();
   const keysEl = document.querySelector('.shop-keys');
-  if (keysEl) keysEl.textContent = shopTab === 'gear' ? 'Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回' : 'Tab/Q/E 切换页签 · 1-3 升级天赋 · 点击「重置」洗点 · B/Esc 返回';
+  if (keysEl) keysEl.textContent = shopTab === 'gear' ? 'Tab/Q/E 切换页签 · 1-6 购买 · R 刷新货架 · B/Esc 返回' : shopTab === 'skill' ? 'Tab/Q/E 切换页签 · 1-3 升级天赋 · 点击「重置」洗点 · B/Esc 返回' : 'Tab/Q/E 切换页签 · 1-4 学习 · B/Esc 返回';
 }
 function buyShopItem(i) {
   const s = shopStock && shopStock[i];
@@ -4357,13 +4541,16 @@ function shopHotkey(n) {
   if (shopTab === 'gear') {
     if (shopStock && n < shopStock.length) buyShopItem(n);
     else if (n >= 3 && n < 6) buyUpgrade(UPGRADES[n - 3].key);
-  } else if (n >= 0 && n < TALENT_KEYS.length) {
-    trainTalent(TALENT_KEYS[n]);
+  } else if (shopTab === 'skill') {
+    if (n >= 0 && n < TALENT_KEYS.length) trainTalent(TALENT_KEYS[n]);
+  } else if (shopTab === 'move') {
+    if (n >= 0 && n < MOVE_KEYS.length) learnMove(MOVE_KEYS[n]);
   }
 }
 function switchShopTab() {
   if (state !== 'shop') return;
-  shopTab = shopTab === 'gear' ? 'skill' : 'gear';
+  const order = ['gear', 'skill', 'move'];
+  shopTab = order[(Math.max(0, order.indexOf(shopTab)) + 1) % order.length];
   SFX.click();
   clearShopMsg();
   renderShop();
@@ -4426,13 +4613,14 @@ function onKeyDown(code) {
     if (code === 'Escape' || code === 'KeyP') { pauseGame(); return; }
     if (code === 'KeyB') { tryOpenShop(false); return; }
     if (!player) return;
-    if (code === 'KeyJ') tryAttack();
+    if (code === 'KeyJ') { if (!tryPlunge()) tryAttack(); }
     else if (code === 'KeyK') useSkill(0);
     else if (code === 'KeyL') useSkill(1);
     else if (code === 'ShiftLeft' || code === 'ShiftRight') tryDash();
     else if (code === 'KeyH') usePotion();
     else if (code === 'KeyW' || code === 'Space' || code === 'ArrowUp') player.jumpBuf = 0.12;
     else if (code === 'KeyS' || code === 'ArrowDown') tryDropThrough();
+    else if (code === 'KeyA' || code === 'KeyD' || code === 'ArrowLeft' || code === 'ArrowRight') onMoveKeyDown(code);
     else if (code === 'KeyE') interactPortal();
     return;
   }
@@ -4477,6 +4665,7 @@ function bindUI() {
   $('btnShopClose').onclick = () => closeShop();
   $('shopTabGear').onclick = () => { if (state !== 'shop') return; shopTab = 'gear'; SFX.click(); clearShopMsg(); renderShop(); };
   $('shopTabSkill').onclick = () => { if (state !== 'shop') return; shopTab = 'skill'; SFX.click(); clearShopMsg(); renderShop(); };
+  $('shopTabMove').onclick = () => { if (state !== 'shop') return; shopTab = 'move'; SFX.click(); clearShopMsg(); renderShop(); };
   $('shopBody').addEventListener('click', (e) => {
     const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el || state !== 'shop') return;
@@ -4486,6 +4675,7 @@ function bindUI() {
     else if (act === 'reroll') rerollShopStock(true);
     else if (act === 'train') trainTalent(el.getAttribute('data-key'));
     else if (act === 'reset') resetTalents();
+    else if (act === 'learnMove') learnMove(el.getAttribute('data-key'));
   });
   $('btnPauseTitle').onclick = () => { SFX.click(); saveProfile(); showTitle(); };
   $('btnRevive').onclick = () => revive();
@@ -4610,7 +4800,28 @@ window.__AK__ = {
       slowT: +(p.slowT || 0).toFixed(3), slowAmt: +(p.slowAmt || 0).toFixed(3),
       freezeT: +(p.freezeT || 0).toFixed(3), freezeImmT: +(p.freezeImmT || 0).toFixed(3),
       poisonT: +(p.poisonT || 0).toFixed(3), poisonStacks: p.poisonStacks || 0, poisonUnit: +(p.poisonUnit || 0).toFixed(3), poisonLeft: +(p.poisonLeft || 0).toFixed(2),
-      atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(2), +(+p.skillCd[1]).toFixed(2)], dashCd: +p.dashCd.toFixed(2), potionCd: +p.potionCd.toFixed(2), invuln: +p.invuln.toFixed(2), buffT: +(p.buffT || 0).toFixed(2), pbT: +(p.pbT || 0).toFixed(2), cheatDeathCd: +(p.cheatDeathCd || 0).toFixed(2), crit: +p.crit.toFixed(4), critMul: +(p.critMul || 1.65).toFixed(2) };
+      atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(2), +(+p.skillCd[1]).toFixed(2)], dashCd: +p.dashCd.toFixed(3), potionCd: +p.potionCd.toFixed(2), invuln: +p.invuln.toFixed(3), buffT: +(p.buffT || 0).toFixed(2), pbT: +(p.pbT || 0).toFixed(2), cheatDeathCd: +(p.cheatDeathCd || 0).toFixed(2), crit: +p.crit.toFixed(4), critMul: +(p.critMul || 1.65).toFixed(2),
+      vy: +p.vy.toFixed(2), dashT: +(p.dashT || 0).toFixed(3), mvDashCd: +(p.mvDashCd || 0).toFixed(3), mvDashT: +(p.mvDashT || 0).toFixed(3), airJumpsLeft: p.airJumpsLeft | 0, glideT: +(p.glideT || 0).toFixed(3), gliding: !!p.gliding, plunging: !!p.plunging, plungeT: +(p.plungeT || 0).toFixed(3), plungeUsed: !!p.plungeUsed, dtapDir: p.dtapDir || 0 };
+  },
+  moveInfo() {
+    if (!player) return null;
+    const m = player.moves, jl = moveLv(player, 'jump'), dl = moveLv(player, 'dtap');
+    return { moves: { jump: m.jump || 0, dtap: m.dtap || 0, glide: m.glide || 0, plunge: m.plunge || 0 },
+      jumpMaxAir: MOVE_INFO.jump.air[jl], jumpHeight: +MOVE_INFO.jump.hgt[jl].toFixed(4), airJumpsLeft: player.airJumpsLeft | 0,
+      mvDashCd: MOVE_INFO.dtap.cd[dl], mvDashInvuln: MOVE_INFO.dtap.invuln[dl], mvDashDist: dl ? Math.round(MOVE_INFO.dtap.speed[dl] * MOVE_INFO.dtap.dur[dl] * 60) : 0, mvDashDur: MOVE_INFO.dtap.dur[dl],
+      glideMax: MOVE_INFO.glide.maxT, glideFall: MOVE_INFO.glide.fall, glideSpdMul: MOVE_INFO.glide.spdMul,
+      plungeMult: MOVE_INFO.plunge.mult, plungeR: MOVE_INFO.plunge.radius, plungeStun: MOVE_INFO.plunge.stun,
+      dashCd: DASH_CD, dashInvuln: DASH_INVULN, dtapWindow: DTAP_WINDOW,
+      max: { jump: MOVE_INFO.jump.max, dtap: MOVE_INFO.dtap.max, glide: MOVE_INFO.glide.max, plunge: MOVE_INFO.plunge.max },
+      prices: { jump: MOVE_INFO.jump.prices.slice(), dtap: MOVE_INFO.dtap.prices.slice(), glide: MOVE_INFO.glide.prices.slice(), plunge: MOVE_INFO.plunge.prices.slice() } };
+  },
+  setMoves(obj) {
+    if (player && obj) {
+      for (const k of MOVE_KEYS) if (obj[k] != null) player.moves[k] = clamp(Math.floor(+obj[k] || 0), 0, MOVE_INFO[k].max);
+      player.airJumpsLeft = moveLv(player, 'jump');
+      if (profile) profile.moves = { jump: moveLv(player, 'jump'), dtap: moveLv(player, 'dtap'), glide: moveLv(player, 'glide'), plunge: moveLv(player, 'plunge') };
+    }
+    return this.moveInfo();
   },
   passiveInfo() {
     if (!player) return null;
