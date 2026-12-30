@@ -492,6 +492,91 @@ function recPowerOf(mapIdx, diffId) {
   return Math.round((MAPS[mapIdx].recPower || 0) * D.recPower);
 }
 const BOSS_PHASE2 = 0.5, BOSS_PHASE3 = 0.25;
+// ---------- boss mechanic pool (plan-v3 §4.2) ----------
+const MECH_CD = { slam: [9.0, 6.5, 5.0], ring: [10.0, 7.0, 5.2], rain: [11.0, 7.8, 5.8] };
+const MECH_INIT = 1.8;
+function ringCountOf(m) {
+  const id = curDiff().id;
+  return 8 + (m.enraged ? 2 : 0) + (id === 'hard' || id === 'hell' || id === 'inferno' ? 2 : 0) + (m.desperate ? 2 : 0);
+}
+function rainCountOf() {
+  const id = curDiff().id;
+  return id === 'hell' || id === 'inferno' ? 5 : id === 'hard' ? 4 : 3;
+}
+function phaseIdx(m) { return clamp((m.phase || 1) - 1, 0, 2); }
+function beginMechanic(m, key, dir) {
+  m.action = key; m.actionT = 0; m.actHit = false; m.state = 'attack';
+  if (dir) m.face = dir;
+  if (MECH_CD[key]) m.moveCd[key] = MECH_CD[key][phaseIdx(m)] * (m.cdMul || 1);
+}
+function bossDash2(m, wasSecond) {
+  if (wasSecond || !(m.def.moves || []).includes('dash2')) { m.chargePhase = 0; return false; }
+  m.chargePhase = 2; m.face = -m.face; m.actHit = false; m.action = 'charge'; m.actionT = m.windup * 0.45;
+  ring(m.x, m.y - 40, 70, '#ffb86c', 0.25, { width: 4 });
+  SFX.bossRoar();
+  return true;
+}
+function bossMinionsAlive() {
+  return world ? world.mobs.filter((m) => m.minion && !m.dead && m.state !== 'die').length : 0;
+}
+function clearBossExtras() {
+  if (!world) return;
+  world.waves.length = 0; world.marks.length = 0;
+  for (const m of world.mobs) if (m.minion && !m.dead) { m.dead = true; m.state = 'die'; }
+  world.mobs = world.mobs.filter((m) => !m.minion);
+}
+function doSummon(m) {
+  const cfg = m.def.summon;
+  if (!cfg || m.summoned) return 0;
+  m.summoned = true;
+  const cnt = cfg.n || 2, baseLv = Math.max(1, m.lvl - 2);
+  let spawned = 0;
+  for (let i = 0; i < cnt; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const off = 60 + Math.floor(i / 2) * 70;
+    const sx = clamp(m.x + side * off, world.arenaL + 70, world.arenaR - 70);
+    const mm = makeMob(cfg.type, baseLv, sx);
+    mm.minion = true; mm.aggroed = true; mm.x = sx; mm.y = GROUND_Y; mm.gy = GROUND_Y; mm.homeX = sx;
+    mm.boundL = world.arenaL + 30; mm.boundR = world.arenaR - 30;
+    mm.state = 'chase'; mm.atkCd = 0.7 + i * 0.35; mm.alertT = 0;
+    world.mobs.push(mm);
+    ring(sx, GROUND_Y - 16, 54, '#c084fc', 0.45, { width: 4 });
+    sparkle(sx, GROUND_Y - 34, '#c084fc', 12);
+    spawned++;
+  }
+  if (spawned) { toast('⚠ ' + m.name + ' 召唤了随从！', 'red'); SFX.bossRoar(); shakeAdd(6); }
+  return spawned;
+}
+function updateHazards(dt, f) {
+  const w = world, p = player;
+  if (!w) return;
+  // ground shockwaves (jump to dodge)
+  for (let i = w.waves.length - 1; i >= 0; i--) {
+    const wv = w.waves[i];
+    wv.t += dt;
+    wv.x += wv.vx * f; wv.travel += Math.abs(wv.vx) * f;
+    if (Math.random() < 0.6) w.particles.push({ x: wv.x + rand(-8, 8), y: GROUND_Y - rand(2, 16), vx: -wv.dir * rand(0.4, 1.2), vy: rand(-2.2, -0.6), g: 0.08, drag: 0.97, life: rand(0.25, 0.5), max: 0.5, size: rand(3, 6), color: pick([wv.color, '#fff1c9']), glow: true });
+    if (!wv.hit && !p.dead && Math.abs(p.x - wv.x) <= wv.r + 10 && p.y > GROUND_Y - 46) {
+      wv.hit = true;
+      hurtPlayer(wv.dmg, wv.dir, wv.fx);
+    }
+    if (wv.travel >= wv.maxTravel || wv.x < w.arenaL - 10 || wv.x > w.arenaR + 10) w.waves.splice(i, 1);
+  }
+  // telegraphed rain circles (shrink, then burst)
+  for (let i = w.marks.length - 1; i >= 0; i--) {
+    const mk = w.marks[i];
+    mk.t += dt;
+    if (!mk.done && mk.t >= mk.delay + mk.dur) {
+      mk.done = true;
+      w.rings.push({ x: mk.x, y: GROUND_Y - 10, r: 12, maxR: mk.r + 6, color: mk.color, life: 0.32, max: 0.32, width: 6, flat: true });
+      w.rings.push({ x: mk.x, y: GROUND_Y - 10, r: 8, maxR: mk.r * 0.6, color: '#ffffff', life: 0.24, max: 0.24, width: 4, flat: true });
+      burst(mk.x, GROUND_Y - 14, 14, [mk.color, '#fff1c9', '#ffffff'], 5, { up: -2.6, g: 0.18, size: 6 });
+      shakeAdd(6); SFX.bossSlam();
+      if (!p.dead && Math.abs(p.x - mk.x) <= mk.r) hurtPlayer(mk.dmg, p.x < mk.x ? -1 : 1, mk.fx);
+    }
+    if (mk.t >= mk.delay + mk.dur + 0.3) w.marks.splice(i, 1);
+  }
+}
 function diffSummary(d) {
   if (d.id === 'normal') return '标准体验：怪物与掉落均为 ×1.00（原版数值）';
   const parts = ['怪物生命 ×' + d.hp.toFixed(2), '攻击 ×' + d.atk.toFixed(2), '防御 ×' + d.def.toFixed(2), '移速 ×' + d.speed.toFixed(2), '攻速 ×' + d.atkRate.toFixed(2), '数量 ×' + d.count.toFixed(2), '升级经验 ×' + d.exp.toFixed(2), '金币 ×' + d.gold.toFixed(2)];
@@ -787,7 +872,7 @@ function buildWorld(mapIdx) {
   const arenaL = worldW - 880, arenaR = worldW - 26;
   const w = {
     def: def, idx: mapIdx, worldW: worldW, arenaL: arenaL, arenaR: arenaR, time: 0,
-    platforms: [], decor: [], slots: [], mobs: [], shots: [], pickups: [], particles: [], floats: [], rings: [], ghosts: [], slashes: [], zones: [],
+    platforms: [], decor: [], slots: [], mobs: [], shots: [], pickups: [], particles: [], floats: [], rings: [], ghosts: [], slashes: [], zones: [], waves: [], marks: [],
     boss: null, bossTriggered: false, arenaLock: false, cleared: !!(profile && profile.cleared[mapIdx]),
     portalOpen: !!(profile && profile.cleared[mapIdx]), portalX: worldW - 84, prompt: '',
     victoryT: -1, killed: 0, healOrbT: 0, platRewards: [], rewardExp: 0, rewardGold: 0, safeT: SAFE_T,
@@ -925,7 +1010,7 @@ function makeMob(type, lvl, x, plat) {
     plat: plat || null, boundL: plat ? Math.round(plat.x + 16) : 24, boundR: plat ? Math.round(plat.x + plat.w - 16) : 1e9,
     hitFlash: 0, dieT: 0, dead: false, hitDone: false, hitBy: [], slot: null,
     bossActive: false, action: null, actionT: 0, actHit: false, enraged: false, meleeCd: 0.5, castCd: 2.4, chargeCd: 5.5,
-    phase: 1, desperate: false, ultPending: false, summoned: false, moveCd: {},
+    phase: 1, desperate: false, ultPending: false, summoned: false, moveCd: {}, chargePhase: 0, battleT: 0, minion: false,
   };
 }
 // horizontal clamp: platform guards stay on their platform, ground mobs stay in the map
@@ -1058,6 +1143,8 @@ function playerHitEnemy(m, mult, opts) {
 function killEnemy(m) {
   if (m.state === 'die') return;
   m.hp = 0; m.state = 'die'; m.stateT = 0; m.vx = 0; m.vy = 0; m.action = null; m.actionT = 0;
+  // 首领召唤的随从：不掉落、不计击杀
+  if (m.minion) { SFX.enemyDie(); sparkle(m.x, m.y - m.h * 0.5, '#c9a6ff', 10); return; }
   SFX.enemyDie();
   sparkle(m.x, m.y - m.h * 0.5, '#ffe9b8', 14);
   spawnDrops(m);
@@ -1074,6 +1161,7 @@ function killEnemy(m) {
   if (m.boss) onBossDefeated(m);
 }
 function onBossDefeated(m) {
+  clearBossExtras();
   world.cleared = true;
   world.portalOpen = true;
   world.arenaLock = false;
@@ -1227,6 +1315,7 @@ function onPlayerDead() {
   state = 'dead';
   saveProfile();
   world.arenaLock = false;
+  clearBossExtras();
   const sub = $('deadSub');
   if (sub) sub.textContent = '在【' + MAPS[curMap].name + '】被击败了 · 等级 Lv.' + p.lvl + ' · 金币 ' + p.gold + ' 都会保留';
   showScreen('ovDead');
@@ -1274,7 +1363,8 @@ function triggerBoss() {
   world.bossTriggered = true; world.arenaLock = true;
   const cm = b.cdMul || 1;
   b.bossActive = true; b.aggroed = true; b.state = 'idle'; b.action = null; b.actionT = 0; b.meleeCd = 0.6 * cm; b.castCd = 2.6 * cm; b.chargeCd = 5.2 * cm;
-  b.phase = 1; b.desperate = false; b.enraged = false; b.ultPending = false; b.summoned = false; b.moveCd = {};
+  b.phase = 1; b.desperate = false; b.enraged = false; b.ultPending = false; b.summoned = false; b.moveCd = {}; b.chargePhase = 0; b.battleT = 0;
+  { const ml = b.def.moves || []; for (let i = 0; i < ml.length; i++) if (MECH_CD[ml[i]]) b.moveCd[ml[i]] = (MECH_INIT + i * 0.35) * cm; }
   if (player.x < world.arenaL + 30) player.x = world.arenaL + 30;
   showBossBar(true);
   SFX.bossRoar(); shakeAdd(12); whiteFlash = 0.22;
@@ -1309,6 +1399,12 @@ function updateBoss(m, dt, f) {
   const enr = m.enraged;
   const p3 = m.desperate ? 1.12 : 1;
   m.animT += dt;
+  m.battleT = (m.battleT || 0) + dt;
+  // cooldowns keep ticking even while the boss is mid-action so mechanics stay on schedule
+  m.meleeCd -= dt; m.castCd -= dt; m.chargeCd -= dt;
+  for (const k in m.moveCd) m.moveCd[k] = Math.max(0, m.moveCd[k] - dt);
+  // 召唤随从：开场 5 秒后或血量首次 ≤60%，每场仅一次
+  if ((m.def.moves || []).includes('summon') && !m.summoned && (m.battleT >= 5 || hpFrac <= 0.60)) doSummon(m);
   if (m.action) {
     m.actionT += dt;
     if (m.action === 'melee') {
@@ -1336,12 +1432,13 @@ function updateBoss(m, dt, f) {
     }
     if (m.action === 'charge') {
       if (m.actionT < m.windup) { return; }
+      const ph2 = m.chargePhase === 2;
       if (m.actionT < m.windup + 0.44) {
         m.x += m.face * (enr ? 12.6 : 10.6) * p3 * f;
         let hitWall = false;
         if (m.x < world.arenaL + 46) { m.x = world.arenaL + 46; hitWall = true; }
         if (m.x > world.arenaR - 46) { m.x = world.arenaR - 46; hitWall = true; }
-        if (!m.actHit && Math.abs(m.x - p.x) < m.w * 0.40 + 30 && Math.abs(p.y - m.y) < 110) { m.actHit = true; hurtPlayer(m.atk * 1.15, m.face, m.def.fx); }
+        if (!m.actHit && Math.abs(m.x - p.x) < m.w * 0.40 + 30 && Math.abs(p.y - m.y) < 110) { m.actHit = true; hurtPlayer(m.atk * (ph2 ? 0.9 : 1.15), m.face, m.def.fx); }
         if (Math.random() < 0.6) world.ghosts.push({ sprite: m.def.sprite, anim: 'run', frame: 2, x: m.x, y: m.y, face: m.face, h: m.dispH, life: 0.22, max: 0.22, color: '#ff9d8a' });
         if (Math.random() < 0.5) dust(m.x, m.y, 2);
         if (hitWall) {
@@ -1349,21 +1446,81 @@ function updateBoss(m, dt, f) {
           shakeAdd(9); SFX.bossSlam();
           burst(m.x + m.face * 40, GROUND_Y - 16, 14, ['#e8d8b8', '#c9b592', '#fff1c9'], 4.5, { up: -2.6, g: 0.2, size: 6 });
           if (!m.actHit && Math.abs((m.x + m.face * 60) - p.x) < 80 && Math.abs(p.y - m.y) < 110) { m.actHit = true; hurtPlayer(m.atk * 0.9, m.face, m.def.fx); }
+          if (bossDash2(m, ph2)) return;
           m.action = null; m.chargeCd = (enr ? 5.0 : 8.0) * (m.cdMul || 1); m.state = 'idle';
         }
         return;
       }
+      if (bossDash2(m, ph2)) return;
       m.action = null; m.chargeCd = (enr ? 5.2 : 8.5) * (m.cdMul || 1); m.state = 'idle';
+      return;
+    }
+    if (m.action === 'slam') {
+      if (!m.actHit && m.actionT >= 0.7) {
+        m.actHit = true;
+        const wy = GROUND_Y - 16, wcol = m.def.orbColor || '#ffb86c';
+        for (const wd of [-1, 1]) {
+          world.waves.push({ x: m.x + wd * 36, y: wy, dir: wd, vx: wd * 7.5, travel: 0, maxTravel: 420, r: 34, dmg: m.atk * 0.9, fx: m.def.fx || null, hit: false, t: 0, color: wcol });
+        }
+        world.rings.push({ x: m.x, y: GROUND_Y - 8, r: 30, maxR: 150, color: '#ffd166', life: 0.32, max: 0.32, width: 6, flat: true });
+        burst(m.x, GROUND_Y - 12, 18, ['#e8d8b8', '#c9b592', '#fff1c9'], 5, { up: -2.4, g: 0.2, size: 6 });
+        dust(m.x, GROUND_Y, 6);
+        shakeAdd(11); SFX.bossSlam();
+      }
+      if (m.actionT >= 0.7 + 0.45) { m.action = null; m.state = 'idle'; }
+      return;
+    }
+    if (m.action === 'ring') {
+      if (!m.actHit && m.actionT >= 0.8) {
+        m.actHit = true;
+        const n = ringCountOf(m), spd = 3.6, ox = m.x, oy = m.y - m.h * 0.55;
+        const rcol = m.def.orbColor || '#ff9d7a', rfx = m.def.orbFx || m.def.fx || null;
+        for (let i = 0; i < n; i++) {
+          const ang = -Math.PI / 2 + i * TAU / n;
+          world.shots.push({ owner: 'enemy', kind: 'orb', x: ox + Math.cos(ang) * 18, y: oy + Math.sin(ang) * 18, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 10, life: 3.2, dmg: m.atk * 0.55, color: rcol, t: 0, fx: rfx });
+        }
+        world.rings.push({ x: ox, y: oy, r: 16, maxR: 120, color: rcol, life: 0.35, max: 0.35, width: 5 });
+        sparkle(ox, oy, rcol, 14);
+        SFX.cast(); shakeAdd(4);
+      }
+      if (m.actionT >= 0.8 + 0.5) { m.action = null; m.state = 'idle'; }
+      return;
+    }
+    if (m.action === 'rain') {
+      if (!m.actHit && m.actionT >= 0.8) {
+        m.actHit = true;
+        const n = rainCountOf(), r = 72;
+        const px0 = clamp(p.x, world.arenaL + r, world.arenaR - r);
+        const kind = m.def.rainKind || 'fire';
+        const mcol = kind === 'ice' ? '#9fe2ff' : kind === 'toxic' ? '#b6ff5c' : '#ff8a4c';
+        for (let i = 0; i < n; i++) {
+          let mx = px0;
+          if (i > 0) mx = clamp(px0 + (i % 2 ? 1 : -1) * (110 + Math.floor(i / 2) * 95) + rand(-24, 24), world.arenaL + r, world.arenaR - r);
+          world.marks.push({ x: mx, y: GROUND_Y, r: r, t: 0, delay: i * 0.16, dur: 0.95, done: false, kind: kind, dmg: m.atk * 0.8, fx: m.def.fx || null, color: mcol });
+        }
+        SFX.cast(); shakeAdd(4);
+      }
+      if (m.actionT >= 0.8 + 0.45) { m.action = null; m.state = 'idle'; }
       return;
     }
   }
   // no current action: decide
   m.face = dir;
-  m.meleeCd -= dt; m.castCd -= dt; m.chargeCd -= dt;
+  // 绝境：进入时立刻释放一次 ring / rain / slam
+  if (m.ultPending) {
+    m.ultPending = false;
+    const md0 = m.def.moves || [];
+    const ult = ['ring', 'rain', 'slam'].find((k) => md0.includes(k));
+    if (ult) { beginMechanic(m, ult, dir); return; }
+  }
+  const md = m.def.moves || [];
   if (m.def.canCharge && m.chargeCd <= 0 && adx > 200) {
-    m.action = 'charge'; m.actionT = 0; m.actHit = false; m.face = dir; SFX.bossRoar();
+    m.action = 'charge'; m.actionT = 0; m.actHit = false; m.face = dir; m.chargePhase = 1; SFX.bossRoar();
     return;
   }
+  if (md.includes('slam') && (m.moveCd.slam || 0) <= 0 && adx < 360) { beginMechanic(m, 'slam', dir); return; }
+  if (md.includes('ring') && (m.moveCd.ring || 0) <= 0 && adx < 600) { beginMechanic(m, 'ring', dir); return; }
+  if (md.includes('rain') && (m.moveCd.rain || 0) <= 0 && adx < 780) { beginMechanic(m, 'rain', dir); return; }
   if (m.def.canCast && m.castCd <= 0 && adx < 720) {
     m.action = 'cast'; m.actionT = 0; m.actHit = false; m.face = dir;
     return;
@@ -2218,6 +2375,7 @@ function updatePlay(dt, f) {
   updateMobs(dt, f);
   updateZones(dt, f);
   updateShots(dt, f);
+  updateHazards(dt, f);
   updatePickups(dt, f);
   updateSpawner(dt);
   if (!world.bossTriggered && world.boss && !world.boss.dead && player.x > world.arenaL + 170) triggerBoss();
@@ -3098,6 +3256,51 @@ function drawZones() {
     ctx.restore();
   }
 }
+function drawHazards() {
+  if (!world) return;
+  // rain telegraphs: colored ground circle with a shrinking ring
+  for (const mk of world.marks) {
+    if (mk.t < mk.delay) continue;
+    const prog = clamp((mk.t - mk.delay) / mk.dur, 0, 1);
+    const rr0 = mk.r * (1 - prog * 0.45), y = GROUND_Y - 4;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(mk.x, y, 4, mk.x, y, mk.r);
+    g.addColorStop(0, hexA(mk.color, 0.34 + 0.24 * prog));
+    g.addColorStop(0.7, hexA(mk.color, 0.14));
+    g.addColorStop(1, hexA(mk.color, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(mk.x, y, mk.r, mk.r * 0.34, 0, 0, TAU); ctx.fill();
+    // shrinking red warning ring (matches the shrinking telegraph)
+    ctx.strokeStyle = hexA('#ff5c5c', 0.6 + 0.35 * prog); ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.ellipse(mk.x, y, rr0, rr0 * 0.34, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = hexA('#ffffff', 0.5 + 0.4 * prog); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(mk.x, y, rr0 * 0.55, rr0 * 0.2, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // ground shockwaves: glowing crescents racing along the floor
+  for (const wv of world.waves) {
+    const x = wv.x, y = GROUND_Y - 6;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createLinearGradient(x - wv.dir * 46, 0, x + wv.dir * 18, 0);
+    g.addColorStop(0, hexA(wv.color, 0));
+    g.addColorStop(0.7, hexA(wv.color, 0.55));
+    g.addColorStop(1, hexA('#ffffff', 0.85));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - wv.dir * 46, y + 4);
+    ctx.quadraticCurveTo(x - wv.dir * 12, y - 42, x + wv.dir * 16, y + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = hexA('#fff1c9', 0.85); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x + wv.dir * 16, y + 4); ctx.quadraticCurveTo(x + wv.dir * 6, y - 30, x - wv.dir * 18, y - 34); ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const sx = x + wv.dir * (i * 12 - 18);
+      ctx.fillStyle = hexA(wv.color, 0.5);
+      ctx.beginPath(); ctx.moveTo(sx - 6, y + 4); ctx.lineTo(sx, y - 14 - i * 4); ctx.lineTo(sx + 6, y + 4); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
 function drawPlayer() {
   const p = player, C = p.C;
   if (!p) return;
@@ -3305,6 +3508,7 @@ function drawScene() {
   if (world.portalX > viewL - 120 && world.portalX < viewR + 120) drawPortal();
   drawPickups();
   drawGhosts();
+  drawHazards();
   for (const m of world.mobs) {
     if (m.x < viewL - 160 || m.x > viewR + 160) continue;
     drawMob(m);
@@ -4172,7 +4376,7 @@ window.__AK__ = {
   mapInfo() {
     if (!world) return null;
     const pm = world.mobs.filter((m) => m.plat && !m.dead);
-    return { worldW: world.worldW, arenaL: world.arenaL, portalX: world.portalX, bossX: world.boss ? world.boss.x : -1, cleared: world.cleared, portalOpen: world.portalOpen, slots: world.slots.length, pickups: world.pickups.length,
+    return { worldW: world.worldW, arenaL: world.arenaL, arenaR: world.arenaR, portalX: world.portalX, bossX: world.boss ? world.boss.x : -1, cleared: world.cleared, portalOpen: world.portalOpen, slots: world.slots.length, pickups: world.pickups.length,
       recPower: recPowerOf(world.idx), bossPower: world.boss ? bossPower(world.boss) : 0, bossPhase: world.boss ? (world.boss.phase || 1) : 0,
       platforms: world.platforms.length, platCount: pm.length,
       plats: world.platforms.map((pl) => ({ x: pl.x, y: pl.y, w: pl.w })),
@@ -4265,9 +4469,20 @@ window.__AK__ = {
     const b = world && world.boss;
     if (!b) return null;
     const mp = MAPS[world.idx];
-    return { name: b.name, lvl: b.lvl, hp: Math.round(b.hp), maxHp: b.maxHp, atk: b.atk, def: b.defStat, speed: +b.speed.toFixed(3), power: bossPower(b),
+    return { name: b.name, lvl: b.lvl, x: Math.round(b.x), face: b.face || 1, hp: Math.round(b.hp), maxHp: b.maxHp, atk: b.atk, def: b.defStat, speed: +b.speed.toFixed(3), power: bossPower(b),
       phase: b.phase || 1, enraged: !!b.enraged, desperate: !!b.desperate, moves: (b.def.moves || []).slice(), alive: !b.dead && b.state !== 'die', active: !!b.bossActive, ultPending: !!b.ultPending,
+      action: b.action || null, actionT: +(b.actionT || 0).toFixed(2),
+      summoned: !!b.summoned, battleT: +(b.battleT || 0).toFixed(2), chargePhase: b.chargePhase || 0, minions: bossMinionsAlive(),
+      mechCd: { slam: +(b.moveCd && b.moveCd.slam || 0).toFixed(2), ring: +(b.moveCd && b.moveCd.ring || 0).toFixed(2), rain: +(b.moveCd && b.moveCd.rain || 0).toFixed(2) },
       recPower: recPowerOf(world.idx), baseRecPower: mp.recPower || 0, diff: curDiff().id, map: world.idx };
+  },
+  fxNow() {
+    if (!world) return null;
+    return { waves: world.waves.length, marks: world.marks.length, shots: world.shots.length, minions: bossMinionsAlive(),
+      waveList: world.waves.map((wv) => ({ x: Math.round(wv.x), dir: wv.dir, travel: Math.round(wv.travel), dmg: +wv.dmg.toFixed(1), hit: !!wv.hit })),
+      markList: world.marks.map((mk) => ({ x: Math.round(mk.x), r: mk.r, t: +mk.t.toFixed(2), delay: mk.delay, dur: mk.dur, done: !!mk.done, color: mk.color, fx: mk.fx || null })),
+      enemyShots: world.shots.filter((s) => s.owner === 'enemy').length,
+      shotList: world.shots.filter((s) => s.owner === 'enemy').map((s) => ({ x: Math.round(s.x), y: Math.round(s.y), vx: +s.vx.toFixed(2), vy: +s.vy.toFixed(2), dmg: +s.dmg.toFixed(2), fx: s.fx || null, color: s.color })) };
   },
   addGold(n) { return addGold(n | 0); },
     addSp(n) { if (player) { player.sp = Math.max(0, (player.sp || 0) + (n | 0)); if (profile) profile.sp = player.sp; } },
@@ -4284,7 +4499,7 @@ window.__AK__ = {
       atkCd: +p.atkCd.toFixed(3), skillCd: [+(+p.skillCd[0]).toFixed(3), +(+p.skillCd[1]).toFixed(3)], buffT: +(p.buffT || 0).toFixed(2), buffAtk: +(p.buffAtk || 0).toFixed(3),
       s1: brief(effSkill(p, 0)), s2: brief(effSkill(p, 1)), spent: inv, resetCost: resetCost(p), resetRefund: inv, charges: [0, 1].map((i) => nextSkillCost(skillLv(p, i === 0 ? 's1' : 's2'))), atkCost: nextSkillCost(skillLv(p, 'atk')) };
   },
-  mobList() { return world ? world.mobs.map((m) => ({ fx: m.def.fx || null, orbFx: m.def.orbFx || null, t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), maxHp: m.maxHp, atk: m.atk, def: m.defStat, spd: +m.speed.toFixed(3), wu: +m.windup.toFixed(3), rc: +m.recover.toFixed(3), gold: m.gold.slice(), exp: m.exp, st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive })) : []; },
+  mobList() { return world ? world.mobs.map((m) => ({ fx: m.def.fx || null, orbFx: m.def.orbFx || null, t: m.type, x: Math.round(m.x), y: Math.round(m.y), l: m.lvl, p: m.plat ? 1 : 0, hp: Math.round(m.hp), maxHp: m.maxHp, atk: m.atk, def: m.defStat, spd: +m.speed.toFixed(3), wu: +m.windup.toFixed(3), rc: +m.recover.toFixed(3), gold: m.gold.slice(), exp: m.exp, st: m.state, dead: m.dead, ag: m.aggroed, agR: m.aggroR, agY: m.aggroY, home: Math.round(m.homeX), al: +m.alertT.toFixed(2), boss: !!m.boss, act: !!m.bossActive, minion: !!m.minion })) : []; },
   pickupList() { return world ? world.pickups.map((pk) => ({ kind: pk.kind, val: pk.val || 0, plat: !!pk.plat, slot: pk.item ? pk.item.slot : null, ilvl: pk.item ? pk.item.ilvl : 0, rarity: pk.item ? pk.item.rarity : -1 })) : []; },
   slotList() { return world ? world.slots.map((s) => ({ x: Math.round(s.x), t: s.type, plat: !!s.plat, mob: !!(s.mob && !s.mob.dead), rt: +s.respawnT.toFixed(2), outT: +s.outT.toFixed(2), inView: slotInView(s) })) : []; },
   dbg() {
