@@ -188,6 +188,10 @@
   .keys-grid span { color:#d3dbf2; }
   .tips { margin-top:.9em; padding-top:.8em; border-top:.06em dashed rgba(255,255,255,.18); font-size:.76em; color:#b6c1e2; line-height:1.8; }
   .tips b { color:#ffd166; }
+  /* help panel must fit the viewport on short screens: header + close button stay fixed, body scrolls */
+  #ovHelp .panel { max-height:92%; display:flex; flex-direction:column; }
+  #ovHelp .panel h2, #ovHelp .panel .close-row { flex:0 0 auto; }
+  .help-body { flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:.5em; }
   .credits { font-size:.72em; line-height:1.6; color:#cfd8f2; max-height:32em; overflow:auto; padding-right:.5em; }
   .credits h3 { font-size:1em; color:#ffd166; margin:.7em 0 .15em; letter-spacing:.08em; }
   .credits h3:first-child { margin-top:0; }
@@ -363,11 +367,12 @@
     <div class="title-heroes"><canvas id="tvA" width="300" height="300"></canvas><canvas id="tvB" width="300" height="300"></canvas></div>
     <div class="title-kicker">像素远征 · 横版动作 RPG</div>
     <h1 class="game-title">冒险王<em>：像素远征</em></h1>
-    <div class="game-sub">十职业 · 七张地图 · 打怪升级 · 挑战魔王</div>
+    <div class="game-sub">十职业 · 七张地图 · 商店与技能特训 · 挑战魔王</div>
     <div class="title-badges">
       <span class="badge">⚔ 十大职业 <b>全部可选</b></span>
       <span class="badge">🗺 七张地图 <b>28 种怪物与首领</b></span>
-      <span class="badge">✦ 等级 · 攻击力 · <b>战斗力</b></span>
+      <span class="badge">🏪 商店 · 💠 技能点 <b>技能特训</b></span>
+      <span class="badge">⚠ 地图异常 <b>灼烧 · 迟缓 · 冻结 · 中毒</b></span>
       <span class="badge">💾 <b>自动存档</b></span>
     </div>
     <div class="btn-row">
@@ -412,6 +417,7 @@
   <div id="ovHelp" class="screen dark hidden">
     <div class="panel">
       <h2>玩法说明</h2>
+      <div class="help-body">
       <div class="keys-grid">
         <kbd>A / D 或 ← →</kbd><span>左右移动（空中可微调）</span>
         <kbd>W / 空格 / ↑</kbd><span>跳跃，可跳上悬浮平台</span>
@@ -438,6 +444,7 @@
         · 后三张地图的敌人攻击附带<b>地图异常</b>：熔岩裂谷 <b>🔥 灼烧</b>（持续掉血）、冰封雪原 <b>❄ 迟缓</b>（移速与攻速下降，霜之女王冰弹会 <b>🧊 冻结</b> 1 秒，解冻后 4 秒免疫）、剧毒沼泽 <b>☠ 中毒</b>（最多叠 5 层，持续掉血）；状态只在实际命中后施加，闪避/无敌帧可躲开，血条下方会显示剩余时间。<br>
         · 倒下后可在当前地图入口满血复活，不会丢失等级与装备。
       </div>
+      </div>
       <div class="close-row"><button class="btn" id="btnHelpClose">知道了</button></div>
     </div>
   </div>
@@ -455,6 +462,10 @@
           <li>来源：<a href="https://opengameart.org/users/segel" target="_blank" rel="noopener">opengameart.org/users/segel</a> · <a href="https://opengameart.org/users/craftpixnet" target="_blank" rel="noopener">opengameart.org/users/craftpixnet</a>（各素材页链接见项目 README）</li>
           <li>许可说明：以上素材均可用于商业 / 非商业项目，需署名原作者（CC0 除外），并注明是否修改；本项目已在游戏内与本名单中署名，仅对素材做了缩放、换色与拼图处理。</li>
         </ul>
+        <h3>玩法系统</h3>
+        <ul>
+          <li>十职业、七张地图、28 种怪物与首领、5 档品质装备与自动分解、金币商店（装备补给 / 永久强化 / 技能特训 / 金币洗点）、技能点掉落、平台宝物与穿落下平台、视野外刷怪与仇恨范围、地图异常状态（灼烧 / 迟缓 / 冻结 / 中毒）均由原生 JavaScript 手写实现，无第三方引擎或库。</li>
+        </ul>
         <h3>场景与界面</h3>
         <ul>
           <li>七张地图（含熔岩裂谷、冰封雪原、剧毒沼泽）的背景、地形、粒子、技能特效与 UI 均以代码实时绘制，无额外外部素材。</li>
@@ -462,7 +473,7 @@
         </ul>
         <h3>技术</h3>
         <ul>
-          <li>单文件 HTML5 Canvas 2D + 原生 JavaScript，无第三方库、无构建依赖，双击即可游玩。</li>
+          <li>单文件 HTML5 Canvas 2D + 原生 JavaScript，无第三方库、无构建依赖，双击即可游玩；程序整合由 WorkBuddy 生成。</li>
           <li>存档保存在浏览器 localStorage，不上传任何数据。</li>
         </ul>
       </div>
